@@ -1,12 +1,12 @@
 # nifty-algo: NIFTY sweep-and-reclaim
 
-One trading idea in three pre-registered versions, **paper trading only**. v1 and v2 showed no edge. v3 is frozen and has not been run yet.
+One trading idea in three pre-registered versions, **paper trading only**. None of them showed an edge.
 
 | Version | Status | Rulebook |
 |---|---|---|
 | v1 | Tested once on the index: inconclusive, leaning negative | `docs/RULEBOOK_v1.pdf` |
 | v2 | Tested once on the index: **FAIL, no edge**. Rules on GitHub before the run (tag `rulebook-v2`) | `docs/RULEBOOK_v2.md` |
-| v3 | Rules frozen on 22 Dec 2026 (tag `rulebook-v3`). **No result yet** | `docs/RULEBOOK_v3.md` |
+| v3 | Tested once on the index: **FAIL, no edge shown**. Rules on GitHub before the run (tag `rulebook-v3`) | `docs/RULEBOOK_v3.md` |
 
 ## v1 in short
 
@@ -54,16 +54,22 @@ bar, and trades until 14:30. The rules were on GitHub before the run. Stage 1 co
 - **v2 ends here.** Stage 2 and the final test were not run. The test window is still unused.
 - **Details:** `docs/RESULT_v2.md`. Every trade: `docs/stage1_reports/v2/stage1_signals.csv`.
 
-## v3: frozen, not yet run
+## Result of v3: FAIL, no edge shown
 
 v3 writes down how the author trades by hand: a liquidity sweep on the 5-minute chart, only in the direction of the 15-minute trend.
-The zones are 15-minute fair value gaps, support and resistance with three or more touches, 15-minute swing highs and lows, equal highs
-and lows, round numbers and the previous day's high and low. The stop is 2.5 points beyond the rejection wick.
+The zones are 15-minute fair value gaps, swing highs and lows, support and resistance with three or more touches, equal highs and lows,
+round numbers and the previous day's high and low. The rules were on GitHub before the run. Stage 1 covered the same 878 sessions:
 
-- It is the third version judged on the same data, so Gate 1 is stricter: alpha is 0.0167 (0.05 / 3).
-- Only setups were counted before the freeze (633 on the train window, 68% of them at fair value gaps). No profit or loss was looked at.
-- The rules, the odds of passing and the known limits are in `docs/RULEBOOK_v3.md`. The commands are the same as for v2 below, with
-  `config/rulebook_v3.json`.
+| Series | Trades | Mean R | 98.33% interval |
+|---|---|---|---|
+| **`sweep_reclaim_v3`** | 865 | **+0.06** | -0.05 to +0.17 |
+| Matched random entries | 865 | +0.02 | +0.01 to +0.03 |
+| **Difference** | 865 | **+0.04** | -0.07 to +0.15 |
+
+- **Verdict:** Gate 1 FAIL (p = 0.202). The average is slightly positive, but it could be chance, and it is below the +0.2 R or so that option
+  costs need in simulations.
+- **v3 ends here.** Stage 2 and the final test were not run. The test window is still unused.
+- **Details:** `docs/RESULT_v3.md`. Every trade: `docs/stage1_reports/v3/stage1_signals.csv`.
 
 ### Running v2
 
@@ -238,7 +244,7 @@ flattens and halts if a file called `KILL` appears.
 ```
 config/       rulebook_v1.json, rulebook_v2.json, rulebook_v3.json, windows_v1.json (frozen split; v2 and v3 use the same), reference_data.csv,
               event_days.csv, nse_holidays.csv, no_trade_v2.csv (extra no-trade days, v2 and v3)
-docs/         RULEBOOK_v1.pdf (r3), RULEBOOK_v2.md, RULEBOOK_v3.md, RESULT_v2.md, stage1_reports/ (reports and trades), SMC_EVENT_STUDY.md, reference/ (playbook, framework)
+docs/         RULEBOOK_v1.pdf (r3), RULEBOOK_v2.md, RULEBOOK_v3.md, RESULT_v2.md, RESULT_v3.md, stage1_reports/ (reports and trades), SMC_EVENT_STUDY.md, reference/ (playbook, framework)
 smc_engine/   SMC detectors, the signal pipeline, event study (r_bracket)
 algo/         rulebook · strategies/sweep_reclaim · engine · risk · option_risk · oms · positions
               contracts (master) · reference (dated rules) · hist_quotes · recorder · audit · live
