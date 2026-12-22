@@ -9,6 +9,27 @@ the research protocol and the gates (revision r3: the final merge of rulebook r2
 The other strategies (`orb_buyer`, `smc_buyer`, sellers, spreads) are still in the repo,
 but only as research benchmarks.
 
+## Result of v1: inconclusive, leaning negative
+
+Stage 1 ran once on real data on 22 Dec 2026 (NIFTY spot, train + validation, 24 May 2021 to 9 Dec 2024, 878 sessions).
+R is profit or loss as a multiple of the planned risk on the trade.
+
+| Series | Trades | Mean R | 95% interval |
+|---|---|---|---|
+| **`sweep_reclaim_v1`** | 36 | **-0.30** | -0.62 to +0.05 |
+| B1 matched random entries | 36 | +0.05 | +0.01 to +0.10 |
+| B2 opposite side (breakout) | 36 | +0.37 | -0.10 to +0.84 |
+| B3 setup alone, no 1M trigger | 58 | -0.15 | -0.47 to +0.18 |
+| B4 opening-range breakout (reference) | 570 | +0.06 | -0.06 to +0.17 |
+
+- **Verdict:** Gate 1 needs at least 100 trades, so there is no verdict. v1 trades about 0.9 times a month, too rarely
+  to ever get one. The evidence there is shows no edge.
+- **Not run:** Stage 2 (option prices) and the test window (10 Dec 2024 to 2 Jul 2026), which is still unused.
+- **Known gaps between the written rules and the code:** the engine also trades levels swept from the far side on gap
+  days (16 of the 36 trades), and Stage 1 did not apply the no-trade calendar (1 trade; without it the mean is -0.37 R).
+- **What the record shows:** the rules, calendars and data split were committed and tagged `rulebook-v1` in local git
+  before the run. The repository was first uploaded to GitHub after it, so GitHub does not independently prove the order.
+
 ## Start here
 
 This folder is the whole project: code, the one governing rulebook (`docs/RULEBOOK_v1.pdf`,
@@ -16,26 +37,25 @@ revision r3) and the two source documents (`docs/reference/`). Every other ruleb
 review and zip from earlier is superseded. The ORB-VWAP guide describes a different,
 futures-based strategy and is parked; `orb_buyer` stays here only as benchmark B4.
 
-1. **Data check.** Get NIFTY 50 *spot* 1-minute bars for the dates your option data covers.
-   Run `python -m algo.research qa --spot ... --options ...` and read `research/data_quality.md`.
-2. **Contracts and calendars.** Build the contract master from NSE bhavcopies, then fill
-   `config/event_days.csv` (with any special sessions) and `config/nse_holidays.csv`.
-3. **Freeze v1.** Run `windows` once, decide the paper budget question (rulebook, last
-   page), then `git init`, commit and `git tag rulebook-v1`.
-4. **Stage 1.** Run `stage1` (spot only). Its verdict decides whether Stage 2 is worth running.
-5. **In parallel:** connect a broker's market data (OpenAlgo is the shortcut) and start the
-   quote recorder, because recorded quotes only accumulate forward.
+To reproduce the v1 result (the calendars and the data split are already frozen, so do not run `windows` again):
+
+1. **Get the data.** `python tools/get_hf_data.py`, then `python tools/hf_spot_to_csv.py`. The spot file's SHA-256
+   should start with `d6b5150b7ce03313`.
+2. **Check it.** `python -m algo.research qa --spot ../data/nifty_spot_1m.csv --options ../data/hf/options/NIFTY`
+   writes `research/data_quality.md`.
+3. **Run Stage 1.** `python -m algo.research stage1 --spot ../data/nifty_spot_1m.csv` writes
+   `research/stage1_report.md`.
 
 ## Quick start
 
 ```bash
-pip install numpy pandas pytest          # Python 3.10+; add pyarrow for parquet option files
-python -m pytest -q                      # 87 tests, ~45 s
+pip install -r requirements.txt          # Python 3.10+
+python -m pytest -q                      # 88 tests, ~25 s
 
 # rehearse the whole protocol on a random walk first (meaningless numbers, real plumbing)
 python -m algo.research stage1 --synthetic 900
 
-# the real protocol, in order
+# the real protocol, in order (v1: done up to stage1)
 python -m algo.contracts build --bhavcopy BHAV_DIR                      # NSE bhavcopies -> config/contracts_nifty.csv
 python -m algo.research qa          --spot nifty_spot_1m.csv --options OPT_DIR
 python -m algo.research windows     --spot nifty_spot_1m.csv --options OPT_DIR   # ONCE: freezes the split
@@ -122,14 +142,14 @@ Option columns may be named `ts`/`timestamp`/`datetime` (bar start, IST), `expir
 `low`, `close`. Bid and ask are **modelled** around each candle (`sim_rel_spread`,
 `sim_min_spread`); calibrate them from your recorded quotes.
 
-## Before you tag `rulebook-v1` (pre-registration)
+## Pre-registration checklist for `rulebook-v1` (tagged 22 Dec 2026)
 
 - [x] Fill `config/event_days.csv` (RBI policy, Budget, election-result dates, special sessions, data gaps).
 - [x] Fill `config/nse_holidays.csv` (the `qa` report lists weekdays missing from your data).
 - [ ] Check every row of `config/reference_data.csv` against the official document named in it; set `verified=yes`. (Needed before the locked test, not before Stage 1.)
 - [x] Contract master: derived from the option data (or `python -m algo.contracts build --bhavcopy BHAV_DIR`).
-- [ ] Run `windows` once and commit `config/windows_v1.json`. Never edit it.
-- [ ] `git init && git add . && git commit -m "rulebook v1" && git tag rulebook-v1`, and note the hash the reports print.
+- [x] Run `windows` once and commit `config/windows_v1.json`. Never edit it.
+- [x] Commit and tag `rulebook-v1` (commit `c93859e`, rulebook hash `074c0db0951df911`).
 
 ## Paper trading on live data
 
@@ -153,12 +173,12 @@ flattens and halts if a file called `KILL` appears.
 ## Layout
 
 ```
-config/       rulebook_v1.json, reference_data.csv, event_days.csv, nse_holidays.csv
+config/       rulebook_v1.json, windows_v1.json (frozen split), reference_data.csv, event_days.csv, nse_holidays.csv
 docs/         RULEBOOK_v1.pdf (r3, the only rulebook), SMC_EVENT_STUDY.md, reference/ (playbook, framework)
 smc_engine/   SMC detectors, the signal pipeline, event study (r_bracket)
 algo/         rulebook · strategies/sweep_reclaim · engine · risk · option_risk · oms · positions
               contracts (master) · reference (dated rules) · hist_quotes · recorder · audit · live
               research (qa/windows/stage1/stage2/sensitivity/stability/test) · stats · dataqa
-tests/        87 tests: look-ahead, every rulebook rule, risk maths, live timing, kill switches, gates
+tests/        88 tests: look-ahead, every rulebook rule, risk maths, live timing, kill switches, gates
 example_output/  reports from a synthetic rehearsal, to show the format
 ```

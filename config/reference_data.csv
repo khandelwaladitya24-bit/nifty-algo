@@ -11,10 +11,13 @@ lot_size,2025-01-02,75,expiry,"Kotak/Zerodha on NSE Oct 2024 circular: new contr
 lot_size,2026-01-06,65,expiry,"Fyers notice: last weekly on 75 = 23 Dec 2025, monthly 30 Dec 2025 on 75",NSE circular -- add number,no
 expiry_weekday,2000-01-01,Thursday,trade_date,,,no
 expiry_weekday,2025-09-01,Tuesday,trade_date,PhonePe Invest article,NSE circular -- add number,no
-stt_option_sell,2000-01-01,0.000625,trade_date,,Finance Act -- add reference,no
+stt_option_sell,2000-01-01,0.0005,trade_date,"start date of this rate not checked; it was in force before the data starts (May 2021)",NSE circular 2/2023 (NSE/FATAX/56235) dated 1 Apr 2023: 0.05% up to 31 Mar 2023,no
+stt_option_sell,2023-04-01,0.000625,trade_date,Zerodha bulletin 3 Apr 2023,NSE circular 2/2023 (NSE/FATAX/56235) dated 1 Apr 2023,yes
 stt_option_sell,2024-10-01,0.0010,trade_date,ThePrint (Budget Jul 2024),Finance (No. 2) Act 2024 -- add reference,no
 stt_option_sell,2026-04-01,0.0015,trade_date,Business Today 26 Mar 2026,Finance Act 2026 -- add reference,no
-nse_txn_option,2000-01-01,0.000495,trade_date,,NSE circular -- add number,no
+nse_txn_option,2000-01-01,0.00053,trade_date,"in force from 1 Jan 2021 (NSE press release, Mar 2023); earlier rate not checked; first per-lakh slab",NSE circular 1/2023 (NSE/FA/56129) dated 24 Mar 2023: Rs 53 per lakh before 1 Apr 2023,no
+nse_txn_option,2023-04-01,0.0005,trade_date,first per-lakh slab,NSE circular 1/2023 (NSE/FA/56129) dated 24 Mar 2023: Rs 50 per lakh,yes
+nse_txn_option,2024-04-01,0.000495,trade_date,Zerodha bulletin 15 Mar 2024: 0.05% to 0.0495% from 1 Apr 2024,NSE circular -- add number,no
 nse_txn_option,2024-10-01,0.0003503,trade_date,Zerodha charges page history,NSE circular -- add number,no
 nse_txn_option,2026-03-01,0.0003553,trade_date,Zerodha charges page,NSE circular -- add number,no
 fo_session_close,2000-01-01,15:30,trade_date,,,no

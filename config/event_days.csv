@@ -2,8 +2,14 @@ date,event
 # No-trade days for sweep_reclaim_v1 (rulebook "no_trade"). Approved 22 Dec 2026, frozen with tag rulebook-v1.
 # Rule: RBI policy announcement days, Union Budget days, Lok Sabha and assembly-election result days that fall on a
 # trading day, special/Muhurat sessions, and data gaps (an incomplete session and the session after it, whose
-# previous-day levels would be wrong). RBI dates checked against RBI policy press releases (incl. the 6 Feb 2022
-# rescheduling notice); Budget and election dates against ECI announcements and news coverage of results day.
+# previous-day levels would be wrong).
+# Where the dates come from (note corrected 22 Dec 2026, after the tag; no date changed):
+#   Before the tag : RBI dates, from RBI meeting schedules and policy press releases; Budget 2026; results 2023-12-04,
+#                    2024-10-08, 2025-11-14 and 2026-05-04, from news coverage.
+#   After the tag  : Budget 2022, 2023 and 2024 (interim and full), from the published Budget speeches; Budget 2025, from
+#                    NSE's press release on the 1 Feb 2025 session; results 2022-03-10, 2022-12-08, 2023-03-02 and
+#                    2024-06-04, from government press releases (pib.gov.in) and, for Himachal Pradesh, news coverage.
+# The version of this note in tag rulebook-v1 wrongly said that all of them had been checked before the tag.
 # --- RBI monetary policy announcements (last day of each MPC meeting; RBI meeting-schedule press releases)
 2021-06-04,RBI policy
 2021-08-06,RBI policy

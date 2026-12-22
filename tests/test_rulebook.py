@@ -94,6 +94,10 @@ def test_dated_reference_data_by_trade_date_and_expiry():
     assert lot_size_rule(date(2025, 12, 20), date(2025, 12, 30)) == 75
     assert lot_size_rule(date(2025, 12, 29), date(2026, 1, 6)) == 65
     assert expiry_weekday_on(date(2025, 8, 29)) == 3 and expiry_weekday_on(date(2025, 9, 1)) == 1
+    assert cost_rates_on(date(2023, 3, 31)) == (0.0005, 0.00053)          # (STT on option sales, NSE charge)
+    assert cost_rates_on(date(2023, 4, 1)) == (0.000625, 0.0005) == cost_rates_on(date(2024, 3, 31))
+    assert cost_rates_on(date(2024, 4, 1)) == (0.000625, 0.000495) == cost_rates_on(date(2024, 9, 30))
+    assert cost_rates_on(date(2024, 10, 1)) == (0.001, 0.0003503)
     assert cost_rates_on(date(2026, 3, 31))[0] == 0.001 and cost_rates_on(date(2026, 4, 1))[0] == 0.0015
     bad = unverified_in(date(2025, 9, 1), date(2026, 11, 30))
     assert {r.item for r in bad} >= {"lot_size", "stt_option_sell", "nse_txn_option"}
