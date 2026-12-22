@@ -113,7 +113,7 @@ enforced, to show what the budget-constrained account would have done.
 Historical NIFTY 50 spot and option 1-minute candles come from the Hugging Face dataset
 [`thetrademarkk/india-index-options-1m`](https://huggingface.co/datasets/thetrademarkk/india-index-options-1m),
 licensed **CC BY-NC 4.0** (non-commercial use, credit required). `tools/get_hf_data.py` downloads it
-to `../data/hf/`. Coverage: 1,258 spot sessions (24 May 2021 to 2 Jul 2026) and 267 weekly expiries.
+to `../data/hf/`, and `tools/hf_spot_to_csv.py` writes the spot CSV (`../data/nifty_spot_1m.csv`, SHA-256 prefix `d6b5150b7ce03313` for v1). Coverage: 1,258 spot sessions (24 May 2021 to 2 Jul 2026) and 267 weekly expiries.
 It has no bid/ask, so spreads are modelled. Without bhavcopies, the contract master is derived from the
 contracts present in the option data, with lot sizes from `config/reference_data.csv`.
 
