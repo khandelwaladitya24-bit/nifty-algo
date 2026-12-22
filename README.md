@@ -1,11 +1,11 @@
 # nifty-algo: NIFTY sweep-and-reclaim
 
-One strategy, pre-registered, **paper trading only**.
+One trading idea, tested in two pre-registered versions, **paper trading only**. Neither version showed an edge.
 
 | Version | Status | Rulebook |
 |---|---|---|
 | v1 | Tested once on the index: inconclusive, leaning negative | `docs/RULEBOOK_v1.pdf` |
-| v2 | **Frozen on 22 Dec 2026** (tag `rulebook-v2`), before any result on real data existed | `docs/RULEBOOK_v2.md` |
+| v2 | Tested once on the index: **FAIL, no edge**. Rules on GitHub before the run (tag `rulebook-v2`) | `docs/RULEBOOK_v2.md` |
 
 ## v1 in short
 
@@ -38,12 +38,22 @@ R is profit or loss as a multiple of the planned risk on the trade.
 - **What the record shows:** the rules, calendars and data split were committed and tagged `rulebook-v1` in local git
   before the run. The repository was first uploaded to GitHub after it, so GitHub does not independently prove the order.
 
-## v2: frozen, not yet run
+## Result of v2: FAIL, no edge
 
 v2 uses the same idea with more levels (15-minute equal highs and lows, and round numbers), enters at the close of the 5-minute setup
-bar, and trades until 14:30. The exits are unchanged. It was designed after v1's result had been seen on the same train and
-validation data, so only the test window can test it independently. `docs/RULEBOOK_v2.md` has the rules, the known limits and the
-odds of passing: in simulations, a true advantage of +0.3 R a trade on the index passed the final test 13% of the time.
+bar, and trades until 14:30. The rules were on GitHub before the run. Stage 1 covered the same 878 sessions as v1:
+
+| Series | Trades | Mean R | 97.5% interval |
+|---|---|---|---|
+| **`sweep_reclaim_v2`** | 395 | **-0.07** | -0.21 to +0.07 |
+| Matched random entries | 395 | +0.02 | 0.00 to +0.03 |
+| **Difference** | 395 | **-0.09** | -0.23 to +0.05 |
+
+- **Verdict:** Gate 1 FAIL (p = 0.914). An edge large enough to pay for option costs, about +0.2 R in simulations, is very unlikely.
+- **v2 ends here.** Stage 2 and the final test were not run. The test window is still unused.
+- **Details:** `docs/RESULT_v2.md`. Every trade: `docs/stage1_reports/v2/stage1_signals.csv`.
+
+### Running v2
 
 To rehearse it on made-up data:
 
@@ -54,7 +64,7 @@ python -m algo.research stability --rulebook config/rulebook_v2.json --synthetic
 python -m algo.research test      --rulebook config/rulebook_v2.json --synthetic 900 --confirm-single-run
 ```
 
-On real data the order is: `windows` once (done, before the tag), then the rest. SPOT is `../data/nifty_spot_1m.csv` and OPT is
+On real data the order is: `windows` once (done, before the tag), then the rest. After the FAIL, everything below `stage1` stays unrun. SPOT is `../data/nifty_spot_1m.csv` and OPT is
 `../data/hf/options/NIFTY`.
 
 ```bash
@@ -216,7 +226,7 @@ flattens and halts if a file called `KILL` appears.
 ```
 config/       rulebook_v1.json, rulebook_v2.json, windows_v1.json (frozen split), reference_data.csv,
               event_days.csv, nse_holidays.csv, no_trade_v2.csv (extra no-trade days, v2 only)
-docs/         RULEBOOK_v1.pdf (r3), RULEBOOK_v2.md, SMC_EVENT_STUDY.md, reference/ (playbook, framework)
+docs/         RULEBOOK_v1.pdf (r3), RULEBOOK_v2.md, RESULT_v2.md, stage1_reports/ (reports and trades), SMC_EVENT_STUDY.md, reference/ (playbook, framework)
 smc_engine/   SMC detectors, the signal pipeline, event study (r_bracket)
 algo/         rulebook · strategies/sweep_reclaim · engine · risk · option_risk · oms · positions
               contracts (master) · reference (dated rules) · hist_quotes · recorder · audit · live
