@@ -1,8 +1,88 @@
 date,holiday
-# NSE trading holidays (weekdays the exchange is closed), YYYY-MM-DD, one per row. Fill it BEFORE tagging
-# rulebook-v1 for every year your data covers plus the paper-trading year. Source: the NSE holiday
-# circular for each calendar year (nseindia.com > Resources > Exchange communication > Holidays).
-# `python -m algo.research qa` lists the weekdays missing from your spot file to cross-check against.
-# Used for business-time option pricing and the rehearsal expiry rule; real expiries come from the
-# contract master. Lines starting with # are ignored. Example (fictional, delete it):
-# 2099-01-26,Republic Day
+# NSE equity / F&O trading holidays on weekdays, 24 May 2021 (data start) to 31 Dec 2026.
+# Built from the NSE annual holiday circulars (e.g. NSE/FAOP circular 161/2024 for 2025) and broker copies of them
+# for 2026, then cross-checked: every date below is a weekday with no bars in the spot data, and every weekday
+# with no bars that is NOT below is a data gap (see event_days.csv). Diwali Laxmi Pujan days are holidays with only
+# a short Muhurat session. Add the 2027 list when NSE publishes it.
+2021-07-21,Bakri Id
+2021-08-19,Muharram
+2021-09-10,Ganesh Chaturthi
+2021-10-15,Dussehra
+2021-11-04,Diwali Laxmi Pujan (Muhurat session only)
+2021-11-05,Diwali Balipratipada
+2021-11-19,Gurunanak Jayanti
+2022-01-26,Republic Day
+2022-03-01,Mahashivratri
+2022-03-18,Holi
+2022-04-14,Dr. Baba Saheb Ambedkar Jayanti / Mahavir Jayanti
+2022-04-15,Good Friday
+2022-05-03,Id-Ul-Fitr
+2022-08-09,Muharram
+2022-08-15,Independence Day
+2022-08-31,Ganesh Chaturthi
+2022-10-05,Dussehra
+2022-10-24,Diwali Laxmi Pujan (Muhurat session only)
+2022-10-26,Diwali Balipratipada
+2022-11-08,Gurunanak Jayanti
+2023-01-26,Republic Day
+2023-03-07,Holi
+2023-03-30,Ram Navami
+2023-04-04,Mahavir Jayanti
+2023-04-07,Good Friday
+2023-04-14,Dr. Baba Saheb Ambedkar Jayanti
+2023-05-01,Maharashtra Day
+2023-06-29,Bakri Id
+2023-08-15,Independence Day
+2023-09-19,Ganesh Chaturthi
+2023-10-02,Mahatma Gandhi Jayanti
+2023-10-24,Dussehra
+2023-11-14,Diwali Balipratipada
+2023-11-27,Gurunanak Jayanti
+2023-12-25,Christmas
+2024-01-22,Special holiday (market opened Saturday 20 Jan instead)
+2024-01-26,Republic Day
+2024-03-08,Mahashivratri
+2024-03-25,Holi
+2024-03-29,Good Friday
+2024-04-11,Id-Ul-Fitr
+2024-04-17,Ram Navami
+2024-05-01,Maharashtra Day
+2024-05-20,General election (Mumbai polling day)
+2024-06-17,Bakri Id
+2024-07-17,Muharram
+2024-08-15,Independence Day
+2024-10-02,Mahatma Gandhi Jayanti
+2024-11-01,Diwali Laxmi Pujan (Muhurat session only)
+2024-11-15,Gurunanak Jayanti
+2024-11-20,Maharashtra assembly election
+2024-12-25,Christmas
+2025-02-26,Mahashivratri
+2025-03-14,Holi
+2025-03-31,Id-Ul-Fitr
+2025-04-10,Shri Mahavir Jayanti
+2025-04-14,Dr. Baba Saheb Ambedkar Jayanti
+2025-04-18,Good Friday
+2025-05-01,Maharashtra Day
+2025-08-15,Independence Day
+2025-08-27,Ganesh Chaturthi
+2025-10-02,Mahatma Gandhi Jayanti / Dussehra
+2025-10-21,Diwali Laxmi Pujan (Muhurat session only)
+2025-10-22,Diwali Balipratipada
+2025-11-05,Prakash Gurpurb Sri Guru Nanak Dev
+2025-12-25,Christmas
+2026-01-15,Maharashtra municipal elections
+2026-01-26,Republic Day
+2026-03-03,Holi
+2026-03-26,Shri Ram Navami
+2026-03-31,Shri Mahavir Jayanti
+2026-04-03,Good Friday
+2026-04-14,Dr. Baba Saheb Ambedkar Jayanti
+2026-05-01,Maharashtra Day
+2026-05-28,Bakri Id
+2026-06-26,Muharram
+2026-09-14,Ganesh Chaturthi
+2026-10-02,Mahatma Gandhi Jayanti
+2026-10-20,Dussehra
+2026-11-10,Diwali Balipratipada
+2026-11-24,Prakash Gurpurb Sri Guru Nanak Dev
+2026-12-25,Christmas

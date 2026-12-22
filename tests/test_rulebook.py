@@ -591,7 +591,8 @@ def test_holiday_calendar_feeds_the_config_and_qa_lists_missing_weekdays(rb, tmp
     raw["no_trade"]["holiday_calendar"] = str(hol)
     cfg = Rulebook(raw, rb.path).algo_config("paper")
     assert cfg.holidays == (date(2026, 1, 26),)
-    assert rb.algo_config("paper").holidays == ()           # the shipped template is empty
+    shipped = rb.algo_config("paper").holidays               # the shipped NSE calendar
+    assert date(2026, 1, 26) in shipped and all(d.weekday() < 5 for d in shipped)
     df = random_walk_minutes(6, seed=1, start_date=date(2026, 1, 21))
     df = df[df.ts.dt.date != date(2026, 1, 26)]               # drop a Monday from the data
     rep = quality_report(None, df)

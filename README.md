@@ -108,6 +108,15 @@ enforced, to show what the budget-constrained account would have done.
 | NSE F&O bhavcopies, one per trade date | Contract master: expiries, strikes, lot sizes | UDiFF files (from Jul 2024) carry the lot size; older ones get it from `reference_data.csv` |
 | Recorded live quotes (from paper day 1) | Testing the 2 s / 15 s order logic | `QuoteRecorder` writes them; `replay_recorded()` replays them second by second |
 
+### Data used for v1
+
+Historical NIFTY 50 spot and option 1-minute candles come from the Hugging Face dataset
+[`thetrademarkk/india-index-options-1m`](https://huggingface.co/datasets/thetrademarkk/india-index-options-1m),
+licensed **CC BY-NC 4.0** (non-commercial use, credit required). `tools/get_hf_data.py` downloads it
+to `../data/hf/`. Coverage: 1,258 spot sessions (24 May 2021 to 2 Jul 2026) and 267 weekly expiries.
+It has no bid/ask, so spreads are modelled. Without bhavcopies, the contract master is derived from the
+contracts present in the option data, with lot sizes from `config/reference_data.csv`.
+
 Option columns may be named `ts`/`timestamp`/`datetime` (bar start, IST), `expiry`,
 `strike`/`strike_price`, `right`/`option_type` (CE/PE or CALL/PUT), `open`, `high`,
 `low`, `close`. Bid and ask are **modelled** around each candle (`sim_rel_spread`,
@@ -115,10 +124,10 @@ Option columns may be named `ts`/`timestamp`/`datetime` (bar start, IST), `expir
 
 ## Before you tag `rulebook-v1` (pre-registration)
 
-- [ ] Fill `config/event_days.csv` (RBI policy, Budget, election-result dates).
-- [ ] Fill `config/nse_holidays.csv` (the `qa` report lists weekdays missing from your data).
-- [ ] Check every row of `config/reference_data.csv` against the official document named in it; set `verified=yes`.
-- [ ] Build the contract master: `python -m algo.contracts build --bhavcopy BHAV_DIR`.
+- [x] Fill `config/event_days.csv` (RBI policy, Budget, election-result dates, special sessions, data gaps).
+- [x] Fill `config/nse_holidays.csv` (the `qa` report lists weekdays missing from your data).
+- [ ] Check every row of `config/reference_data.csv` against the official document named in it; set `verified=yes`. (Needed before the locked test, not before Stage 1.)
+- [x] Contract master: derived from the option data (or `python -m algo.contracts build --bhavcopy BHAV_DIR`).
 - [ ] Run `windows` once and commit `config/windows_v1.json`. Never edit it.
 - [ ] `git init && git add . && git commit -m "rulebook v1" && git tag rulebook-v1`, and note the hash the reports print.
 

@@ -1,5 +1,74 @@
 date,event
-# Fill this BEFORE tagging rulebook-v1: RBI monetary-policy announcement days, Union Budget days,
-# general-election result days. One row per date, YYYY-MM-DD. Lines starting with # are ignored.
-# Example (fictional, delete it):
-# 2099-02-01,Union Budget
+# No-trade days for sweep_reclaim_v1 (rulebook "no_trade"). Approved 22 Dec 2026, frozen with tag rulebook-v1.
+# Rule: RBI policy announcement days, Union Budget days, Lok Sabha and assembly-election result days that fall on a
+# trading day, special/Muhurat sessions, and data gaps (an incomplete session and the session after it, whose
+# previous-day levels would be wrong). RBI dates checked against RBI policy press releases (incl. the 6 Feb 2022
+# rescheduling notice); Budget and election dates against ECI announcements and news coverage of results day.
+# --- RBI monetary policy announcements (last day of each MPC meeting; RBI meeting-schedule press releases)
+2021-06-04,RBI policy
+2021-08-06,RBI policy
+2021-10-08,RBI policy
+2021-12-08,RBI policy
+2022-02-10,RBI policy (moved from 9 Feb)
+2022-04-08,RBI policy
+2022-05-04,RBI policy (off-cycle meeting)
+2022-06-08,RBI policy
+2022-08-05,RBI policy
+2022-09-30,RBI policy
+2022-12-07,RBI policy
+2023-02-08,RBI policy
+2023-04-06,RBI policy
+2023-06-08,RBI policy
+2023-08-10,RBI policy
+2023-10-06,RBI policy
+2023-12-08,RBI policy
+2024-02-08,RBI policy
+2024-04-05,RBI policy
+2024-06-07,RBI policy
+2024-08-08,RBI policy
+2024-10-09,RBI policy
+2024-12-06,RBI policy
+2025-02-07,RBI policy
+2025-04-09,RBI policy
+2025-06-06,RBI policy
+2025-08-06,RBI policy (rescheduled from 7 Aug)
+2025-10-01,RBI policy
+2025-12-05,RBI policy
+2026-02-06,RBI policy
+2026-04-08,RBI policy
+2026-06-05,RBI policy
+2026-08-05,RBI policy
+2026-10-07,RBI policy
+2026-12-04,RBI policy
+2027-02-05,RBI policy (scheduled)
+# --- Union Budget
+2022-02-01,Union Budget
+2023-02-01,Union Budget
+2024-02-01,Interim Union Budget
+2024-07-23,Union Budget
+2025-02-01,Union Budget (Saturday special session)
+2026-02-01,Union Budget (Sunday special session)
+# --- Election results on trading days
+2022-03-10,Assembly results: UP Punjab Uttarakhand Goa Manipur
+2022-12-08,Assembly results: Gujarat Himachal Pradesh
+2023-03-02,Assembly results: Tripura Meghalaya Nagaland
+2023-12-04,Assembly results: Mizoram
+2024-06-04,Lok Sabha results
+2024-10-08,Assembly results: Haryana Jammu & Kashmir
+2025-11-14,Assembly results: Bihar
+2026-05-04,Assembly results: West Bengal Tamil Nadu Kerala Assam Puducherry
+# --- Special sessions (short sessions are never traded)
+2024-03-02,Special live session (Saturday; disaster-recovery drill)
+2024-05-18,Special live session (Saturday; disaster-recovery drill)
+2025-10-21,Muhurat trading session
+2026-11-08,Muhurat trading session (Sunday)
+# --- Data gaps in the Hugging Face spot file (incomplete session, or previous session missing)
+2022-03-07,Data gap: 335 of 375 minutes
+2022-03-08,Data gap: previous session incomplete
+2025-09-26,Data gap: data ends 14:35
+2025-09-29,Data gap: previous session incomplete
+2025-10-13,Data gap: previous trading day (10 Oct) missing
+2026-05-22,Data gap: data ends 14:51
+2026-05-27,Data gap: previous trading days (25-26 May) missing
+2026-06-03,Data gap: only 5 minutes
+2026-06-04,Data gap: previous session incomplete (1-2 Jun missing too)
