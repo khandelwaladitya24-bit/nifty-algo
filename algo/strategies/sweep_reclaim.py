@@ -74,3 +74,9 @@ class SweepReclaimV2(SweepReclaimV1):
             self.funnel["signal_skipped:both_directions"] = self.funnel.get("signal_skipped:both_directions", 0) + 1
             return []
         return out[:1]
+
+
+class SweepReclaimV3(SweepReclaimV2):
+    """sweep_reclaim_v3 (rulebook v3): v2's entry, option and exits. The rulebook's engine config adds 15M fair value gaps, three-touch
+    support/resistance and 15M swings, and trades only with the 15M trend."""
+    name = "sweep_reclaim_v3"

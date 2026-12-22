@@ -133,6 +133,13 @@ class Rulebook:
             eq_min_separation_bars=int(r["levels"].get("equal_levels", {}).get("min_separation_bars", 3)),
             eq_lookback_sessions=int(r["levels"].get("equal_levels", {}).get("lookback_sessions", 3)),
             sweep_entry=en.get("mode", "1m_retest"),
+            swing_level_tfs=tuple(r["levels"].get("clear_swings", {}).get("timeframes_min", ())),      # v3 on
+            sr_touches=int(r["levels"].get("support_resistance", {}).get("touches", 0)),
+            fvg_level_tf=int(r["levels"].get("fair_value_gaps", {}).get("timeframe_min", 0)),
+            fvg_min_points=float(r["levels"].get("fair_value_gaps", {}).get("min_points", 0.5)),
+            fvg_min_atr=float(r["levels"].get("fair_value_gaps", {}).get("min_atr", 0.10)),
+            level_life_sessions=int(r["levels"].get("life_sessions", 3)),
+            trend_tf=int(r.get("trend", {}).get("timeframe_min", 0)),
             strict_incomplete_bars="incomplete_bars" in s5,
             price_tolerance=float(r.get("rounding", {}).get("tolerance_pts", 0.0)),
             sweep_min_penetration=s5["sweep_min_penetration_pts"],

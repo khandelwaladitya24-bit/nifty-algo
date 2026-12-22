@@ -46,6 +46,10 @@ class Level:
     session_idx: int
     swept_tfs: set = field(default_factory=set)
     broken_tfs: set = field(default_factory=set)
+    far: float | None = None             # FVG only: a close beyond this edge ends it (v3)
+
+
+CARRIED = ("EQH", "EQL", "SWH", "SWL", "SR", "FVG")     # kinds that live for several sessions
 
 
 class LiquidityMap:
@@ -77,8 +81,8 @@ class LiquidityMap:
         self._hi = self._lo = None
         self._n = 0
         # keep only multi-session EQ levels that are still young enough
-        self.levels = [lv for lv in self.levels if lv.kind in ("EQH", "EQL")
-                       and self.session_idx - lv.session_idx <= cfg.eq_lookback_sessions]
+        life = lambda lv: cfg.eq_lookback_sessions if lv.kind in ("EQH", "EQL") else cfg.level_life_sessions
+        self.levels = [lv for lv in self.levels if lv.kind in CARRIED and self.session_idx - lv.session_idx <= life(lv)]
         ref, t0 = first.open, first.start
         if prev_hi is not None:
             for kind, px in (("PDH", prev_hi), ("PDL", prev_lo)):
@@ -133,6 +137,38 @@ class LiquidityMap:
         store.append((sw, self.session_idx))
         return out
 
+    # -- rulebook v3: clear swings, three-touch levels, fair value gaps -----
+    def on_level_swing(self, sw: Swing, now: datetime) -> None:
+        """A confirmed swing of a timeframe in swing_level_tfs is a level by itself."""
+        self._add("SWH" if sw.kind == "high" else "SWL", sw.price, 1 if sw.kind == "high" else -1, now)
+
+    def on_touch(self, sw: Swing, last_close: float, now: datetime) -> None:
+        """Support / resistance: sr_touches or more 15M swings, highs or lows, within eq_tolerance_points of the new one."""
+        cfg = self.cfg
+        tol = cfg.eq_tolerance_points + cfg.price_tolerance
+        near = [sw]
+        for prev, sidx in sorted([*self._swing_highs, *self._swing_lows], key=lambda x: -x[0].bar_seq):
+            if prev is sw or self.session_idx - sidx > cfg.level_life_sessions:
+                continue
+            if near[-1].bar_seq - prev.bar_seq >= cfg.eq_min_separation_bars and abs(prev.price - sw.price) <= tol:
+                near.append(prev)
+        if len(near) < cfg.sr_touches:
+            return
+        hi, lo = max(s.price for s in near), min(s.price for s in near)
+        if last_close < lo:
+            px, side = hi, 1
+        elif last_close > hi:
+            px, side = lo, -1
+        else:
+            return
+        if not any(lv.kind == "SR" and lv.side == side and abs(lv.price - px) <= tol and 15 not in lv.broken_tfs for lv in self.levels):
+            self._add("SR", px, side, now)
+
+    def on_gap(self, direction: int, top: float, bottom: float, now: datetime) -> None:
+        """A bullish gap is support: its top is the level and its bottom the far edge. Bearish: the mirror image."""
+        lv = self._add("FVG", top if direction == 1 else bottom, -direction, now)
+        lv.far = bottom if direction == 1 else top
+
     def active(self, kinds=None) -> list[Level]:
         return [lv for lv in self.levels if kinds is None or lv.kind in kinds]
 
@@ -153,14 +189,14 @@ class SweepDetector:
                 if bar.close < L and tf not in lv.swept_tfs:
                     lv.swept_tfs.add(tf)
                     out.append(self._ev("sweep", lv, -1, bar))
-                elif bar.close > L:
+                elif bar.close > (L if lv.far is None else lv.far):
                     lv.broken_tfs.add(tf)
                     out.append(self._ev("breakout", lv, 1, bar))
             elif lv.side == -1 and bar.low <= L - pen:
                 if bar.close > L and tf not in lv.swept_tfs:
                     lv.swept_tfs.add(tf)
                     out.append(self._ev("sweep", lv, 1, bar))
-                elif bar.close < L:
+                elif bar.close < (L if lv.far is None else lv.far):
                     lv.broken_tfs.add(tf)
                     out.append(self._ev("breakout", lv, -1, bar))
         return out

@@ -1,4 +1,4 @@
-"""Research runner for a rulebook (default v1; --rulebook config/rulebook_v2.json for v2).
+"""Research runner for a rulebook (default v1; --rulebook config/rulebook_v2.json for v2, config/rulebook_v3.json for v3).
 
   python -m algo.research qa          --spot nifty_spot_1m.csv [--options OPT_DIR]
   python -m algo.research windows     --spot nifty_spot_1m.csv --options OPT_DIR   # ONCE: freezes the split
@@ -15,7 +15,7 @@ Rules the runner enforces:
     open interest, FUT in the name or symbol) is refused unless --futures-proxy, which
     stamps every report "FUTURES PROXY -- not the pre-registered strategy".
   * windows come from the days actually covered by the data and are frozen in
-    the rulebook's own file (config/windows_v1.json, windows_v2.json); once used, a changed file is refused.
+    the rulebook's own file (config/windows_v1.json, windows_v2.json, windows_v3.json); once used, a changed file is refused.
   * every run appends a row to research/variants.csv.
   * the test window (smc_engine/locked_window.py) is closed to every command but `test`, for every rulebook. `windows`
     refuses a split with other test dates; `windows` and `qa` may read the file, they compute no signal.
@@ -520,7 +520,8 @@ def spot_signals(rb: Rulebook, df: pd.DataFrame, grid: PriceGrid, events: list |
 
 
 LEVEL_GROUPS = {"PDH": "previous-day high/low", "PDL": "previous-day high/low", "EQH": "15M equal highs/lows",
-                "EQL": "15M equal highs/lows", "RN": "round numbers"}
+                "EQL": "15M equal highs/lows", "RN": "round numbers", "FVG": "15M fair value gaps",
+                "SR": "support/resistance, 3+ touches", "SWH": "15M swings", "SWL": "15M swings"}
 
 
 def stage1(data: Data, out: str, window: str = "train+validation", rb: Rulebook | None = None,
@@ -536,8 +537,10 @@ def stage1(data: Data, out: str, window: str = "train+validation", rb: Rulebook 
     nt = no_trade_days(rb) if st1.get("apply_no_trade_calendar") else frozenset()
     events = SMCEngine(smc).run(df)
     sig = stage1_filters(spot_signals(rb, df, grid, events).dropna(subset=["R"]), st1, nt, grid, target_r)
-    if st1.get("b3") == "v2_with_1m_trigger":           # rulebook v2: does v1's 1M confirmation help here?
-        ev3 = SMCEngine(replace(smc, sweep_entry="1m_retest")).run(df)
+    other = {"v2_with_1m_trigger": dict(sweep_entry="1m_retest"),       # rulebook v2: does v1's 1M confirmation help here?
+             "without_trend": dict(trend_tf=0)}.get(st1.get("b3"))      # rulebook v3: does the 15M trend help?
+    if other:
+        ev3 = SMCEngine(replace(smc, **other)).run(df)
         b3 = stage1_filters(spot_signals(rb, df, grid, ev3).dropna(subset=["R"]), st1, nt, grid, target_r)
     else:
         b3 = setup_only_trades(rb, events, grid)
@@ -576,7 +579,7 @@ def stage1(data: Data, out: str, window: str = "train+validation", rb: Rulebook 
     res["p_2R_first"] = float((sig.R == target_r).mean()) if len(sig) else np.nan
     if st1.get("report_by_level") and len(sig):
         grp = sig.level_kind.map(LEVEL_GROUPS)
-        res["by_level"] = {k: _ci(rb, sig[grp == k], "R", days) for k in LEVEL_GROUPS.values() if (grp == k).any()}
+        res["by_level"] = {k: _ci(rb, sig[grp == k], "R", days) for k in dict.fromkeys(LEVEL_GROUPS.values()) if (grp == k).any()}
     res["no_trade_days_applied"] = len(nt)
     short = sample_check(rb, res["signals"], res["trade_days"], len(days))
     g = rb.raw["gates"]
@@ -595,8 +598,9 @@ def write_stage1(data, out, rb, window, days, sig, res, target_r, tstop) -> None
     os.makedirs(out, exist_ok=True)
     sig.to_csv(os.path.join(out, "stage1_signals.csv"), index=False)
     st1 = rb.raw.get("stage1", {})
-    v2_b3 = st1.get("b3") == "v2_with_1m_trigger"
-    b3_label = "B3 same levels with v1's 1M trigger" if v2_b3 else "B3 sweep-reclaim alone (5M close entry)"
+    v2_b3, v3_b3 = st1.get("b3") == "v2_with_1m_trigger", st1.get("b3") == "without_trend"
+    b3_label = ("B3 same levels with v1's 1M trigger" if v2_b3 else "B3 same rules without the 15M trend" if v3_b3
+                else "B3 sweep-reclaim alone (5M close entry)")
     entry_txt = ("Entry = close of the 5M setup bar" if rb.raw["entry"].get("mode") == "5m_close"
                  else "Entry = close of the retest bar")
     ci_pct = f"{(1 - rb.raw['statistics']['alpha']) * 100:g}%"
@@ -629,6 +633,8 @@ def write_stage1(data, out, rb, window, days, sig, res, target_r, tstop) -> None
          (f"B3 takes the same levels and window but waits for v1's 1M CHOCH, FVG and retest "
           f"({res['B3_setup_only']['n']} trades): it shows whether that confirmation helps. B3 and B4 are reported, "
           "not gates.\n" if v2_b3 else
+          f"B3 takes the same setups in both directions, whatever the 15M trend ({res['B3_setup_only']['n']} trades): it shows whether "
+          "the trend rule helps. B3 and B4 are reported, not gates.\n" if v3_b3 else
           f"B3 enters every sweep-reclaim setup at its 5M close with the same stop, target and time stop, with no 1M "
           f"CHOCH, FVG or retest ({res['B3_setup_only']['n']} trades). If the full rule is no better than B3, the 1M "
           "confirmation is not adding value. B3 and B4 are reported, not gates.\n"),

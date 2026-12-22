@@ -55,6 +55,12 @@ class SMCConfig:
     sweep_min_penetration: float = 1.0  # wick must poke at least this far beyond the level
     round_number_step: float = 100.0    # psychological levels (Osler-style); 0 disables
     round_number_span: float = 400.0    # register RN levels within +/- this of the session open
+    # rulebook v3 (all off by default, so v1 and v2 are untouched)
+    swing_level_tfs: tuple = ()         # (60, 15) -> every confirmed 1H and 15M swing high/low is a level (SWH / SWL)
+    sr_touches: int = 0                 # 3 -> three 15M swings (highs or lows) within eq_tolerance_points make a level (SR)
+    fvg_level_tf: int = 0               # 15 -> every 15M fair value gap is a level (FVG): its near edge, dead beyond its far edge
+    level_life_sessions: int = 3        # SWH / SWL / SR / FVG live for the rest of their session and this many more
+    trend_tf: int = 0                   # 15 -> longs only in a 15M uptrend, shorts only in a 15M downtrend
 
     # ---- Fibonacci (straight from the playbook) -------------------------
     fib_idm: tuple[float, float] = (0.236, 0.382)

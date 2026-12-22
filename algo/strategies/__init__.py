@@ -2,7 +2,7 @@ from .base import Context, ExitPlan, ExitTrade, LegSpec, Strategy, TradeIntent, 
 from .orb_buyer import ORBBuyer
 from .sellers import IronFlySeller, TrendCreditSpread
 from .smc_buyer import SMCBuyer
-from .sweep_reclaim import SweepReclaimV1, SweepReclaimV2
+from .sweep_reclaim import SweepReclaimV1, SweepReclaimV2, SweepReclaimV3
 
 
 class ORBDebitSpread(ORBBuyer):
@@ -24,6 +24,7 @@ class SMCDebitSpread(SMCBuyer):
 REGISTRY = {
     "sweep_reclaim_v1": SweepReclaimV1,     # THE strategy (rulebook v1)
     "sweep_reclaim_v2": SweepReclaimV2,     # rulebook v2
+    "sweep_reclaim_v3": SweepReclaimV3,     # rulebook v3
     # benchmarks / research only:
     "smc_buyer": SMCBuyer,
     "orb_buyer": ORBBuyer,

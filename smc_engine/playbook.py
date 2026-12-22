@@ -131,10 +131,19 @@ class SMCEngine:
             st.on_swing(sw)
             if tf == 15:
                 out += self.liq.on_swing(sw, st.bars, bar.close, bar.end)
+                if cfg.sr_touches:
+                    self.liq.on_touch(sw, bar.close, bar.end)
+            if tf in cfg.swing_level_tfs:
+                self.liq.on_level_swing(sw, bar.end)
         breaks = st.update(bar)
         out += breaks
         if tf in self.fvgs:
-            out += self.fvgs[tf].update(bar, atr)
+            gaps = self.fvgs[tf].update(bar, atr)
+            out += gaps
+            if tf == cfg.fvg_level_tf:
+                for e in gaps:
+                    if e.kind == "fvg_created":
+                        self.liq.on_gap(e.direction, e.meta["top"], e.meta["bottom"], bar.end)
 
         if tf == 15:
             self._seq15 = bar.seq
@@ -210,6 +219,9 @@ class SMCEngine:
             if cfg.strict_incomplete_bars and self._late(bar):
                 out.append(Event("setup_rejected_sweep_reclaim", "setup_rejected", 5, d, bar.end,
                                  bar.close, {**ctx, "reason": "incomplete_bar"}))
+            elif cfg.trend_tf and self.structure[cfg.trend_tf].trend != d:      # rulebook v3: with the 15M trend only
+                out.append(Event("setup_rejected_sweep_reclaim", "setup_rejected", 5, d, bar.end,
+                                 bar.close, {**ctx, "reason": "against_trend"}))
             elif self._rejection(bar, d):
                 out += self._arm(bar, "sweep_reclaim", d, e.meta["wick"], ctx)
                 if cfg.sweep_entry == "5m_close":      # rulebook v2: no 1M trigger, enter at this bar's close
