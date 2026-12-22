@@ -653,3 +653,18 @@ def test_stage1_reports_the_sweep_reclaim_alone_benchmark(tmp_path):
     assert res["B3_setup_only"]["n"] >= res["signals"]
     assert "B4_orb" in res
     assert "B3 sweep-reclaim alone" in open(tmp_path / "stage1_report.md").read()
+
+
+def test_rehearsal_lock_cannot_freeze_the_real_split(rb, tmp_path):
+    """A synthetic rehearsal and the real run share a rulebook hash; each windows file gets its own lock."""
+    from algo import research as R
+    class D:  # minimal stand-in for research.Data
+        def __init__(self, path): self._p, self.rb, self.args = path, rb, type("A", (), {"synthetic": None})()
+        def windows_file(self): return self._p
+    a, b = tmp_path / "windows_synthetic_900_7.json", tmp_path / "windows_v1.json"
+    a.write_text('{"windows": "rehearsal"}'); b.write_text('{"windows": "real"}')
+    R.check_windows_frozen(str(tmp_path / "out"), D(str(a)))
+    R.check_windows_frozen(str(tmp_path / "out"), D(str(b)))        # must not raise
+    b.write_text('{"windows": "edited"}')
+    with pytest.raises(SystemExit):
+        R.check_windows_frozen(str(tmp_path / "out"), D(str(b)))

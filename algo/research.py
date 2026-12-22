@@ -208,7 +208,9 @@ def check_windows_frozen(out: str, data: Data) -> str:
             data.rb.frozen_windows(path)                         # raises with instructions
     sha = file_sha(path)
     os.makedirs(os.path.join(out, "locks"), exist_ok=True)
-    lock = os.path.join(out, "locks", f"windows_{data.rb.hash}.lock")
+    # one lock per windows file: a rehearsal (synthetic windows) can never lock the real split
+    name = os.path.splitext(os.path.basename(path))[0]
+    lock = os.path.join(out, "locks", f"windows_{data.rb.hash}_{name}.lock")
     if os.path.exists(lock):
         first = open(lock).read().strip()
         if first != sha:
@@ -832,6 +834,8 @@ def main(argv=None) -> None:
     p.add_argument("--accept-unverified-reference", action="store_true")
     p.add_argument("--out", default="research")
     a = p.parse_args(argv)
+    if a.synthetic and a.out == "research":                      # rehearsals never touch the real log
+        a.out = os.path.join("research", "rehearsal")
     if not a.spot and not a.synthetic:
         raise SystemExit("give --spot FILE or --synthetic N")
     rb = Rulebook.load(a.rulebook)
