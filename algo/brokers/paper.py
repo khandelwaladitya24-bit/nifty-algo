@@ -79,6 +79,10 @@ class PaperBroker(BrokerAdapter):
     def cancel(self, order_id: int) -> None:
         self.resting.pop(order_id, None)
 
+    def can_price_spot_exit(self) -> bool:
+        """Live / recorded quotes have no modelled price at a spot level: the exit is a normal marketable limit."""
+        return isinstance(self.quotes, SimQuoteSource) or hasattr(self.quotes, "trigger_price")
+
     def positions(self) -> dict:
         return {c: q for c, q in self.pos.items() if q}
 

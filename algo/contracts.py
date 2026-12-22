@@ -29,7 +29,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from .instruments import is_trading_day, weekly_expiry
+from .instruments import is_trading_day, next_weekly_expiry, weekly_expiry
 from .reference import expiry_weekday_on, lot_size_rule
 
 _UDIFF = dict(trade_date="TradDt", expiry="XpryDt", strike="StrkPric", right="OptnTp", lot_size="NewBrdLotQty",
@@ -109,9 +109,8 @@ class ContractMaster:
         rows, d = [], start
         while d <= end:
             if is_trading_day(d, holidays):
-                wd = expiry_weekday_on(d)
-                e0 = weekly_expiry(d, wd, holidays)
-                e1 = weekly_expiry(e0 + timedelta(days=1), wd, holidays)
+                e0 = weekly_expiry(d, expiry_weekday_on(d), holidays)
+                e1 = next_weekly_expiry(e0, expiry_weekday_on, holidays)
                 for e in (e0, e1):
                     rows.append(dict(trade_date=d, expiry=e, strike=-1, right="CE", lot_size=pd.NA, source="rules"))
             d += timedelta(days=1)

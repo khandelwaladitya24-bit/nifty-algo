@@ -1,7 +1,15 @@
-# nifty-algo: `sweep_reclaim_v1`
+# nifty-algo: NIFTY sweep-and-reclaim
 
-One strategy, pre-registered, **paper trading only**. The engine trades a single rulebook:
-after a previous-day high or low is swept and reclaimed, buy the ATM NIFTY weekly option.
+One strategy, pre-registered, **paper trading only**.
+
+| Version | Status | Rulebook |
+|---|---|---|
+| v1 | Tested once on the index: inconclusive, leaning negative | `docs/RULEBOOK_v1.pdf` |
+| v2 | **Frozen on 22 Dec 2026** (tag `rulebook-v2`), before any result on real data existed | `docs/RULEBOOK_v2.md` |
+
+## v1 in short
+
+After a previous-day high or low is swept and reclaimed, buy the ATM NIFTY weekly option.
 Intraday only, long premium only, 1 lot. Every rule is in `config/rulebook_v1.json`, and
 that file's hash is printed on every report. `docs/RULEBOOK_v1.pdf` explains the rules,
 the research protocol and the gates (revision r3: the final merge of rulebook r2 and the Phase 1 rulebook r1).
@@ -30,10 +38,44 @@ R is profit or loss as a multiple of the planned risk on the trade.
 - **What the record shows:** the rules, calendars and data split were committed and tagged `rulebook-v1` in local git
   before the run. The repository was first uploaded to GitHub after it, so GitHub does not independently prove the order.
 
+## v2: frozen, not yet run
+
+v2 uses the same idea with more levels (15-minute equal highs and lows, and round numbers), enters at the close of the 5-minute setup
+bar, and trades until 14:30. The exits are unchanged. It was designed after v1's result had been seen on the same train and
+validation data, so only the test window can test it independently. `docs/RULEBOOK_v2.md` has the rules, the known limits and the
+odds of passing: in simulations, a true advantage of +0.3 R a trade on the index passed the final test 13% of the time.
+
+To rehearse it on made-up data:
+
+```bash
+python -m algo.research stage1    --rulebook config/rulebook_v2.json --synthetic 900
+python -m algo.research stage2    --rulebook config/rulebook_v2.json --synthetic 900 --window validation --stress
+python -m algo.research stability --rulebook config/rulebook_v2.json --synthetic 900
+python -m algo.research test      --rulebook config/rulebook_v2.json --synthetic 900 --confirm-single-run
+```
+
+On real data the order is: `windows` once (done, before the tag), then the rest. SPOT is `../data/nifty_spot_1m.csv` and OPT is
+`../data/hf/options/NIFTY`.
+
+```bash
+python -m algo.research windows     --rulebook config/rulebook_v2.json --spot SPOT --options OPT   # done once; do not repeat
+python -m algo.research stage1      --rulebook config/rulebook_v2.json --spot SPOT                 # Gate 1. FAIL ends v2
+python -m algo.research stage2      --rulebook config/rulebook_v2.json --spot SPOT --options OPT --window validation --stress
+python -m algo.research stability   --rulebook config/rulebook_v2.json --spot SPOT --options OPT
+python -m algo.research sensitivity --rulebook config/rulebook_v2.json --spot SPOT --options OPT   # reported only
+python -m algo.research test        --rulebook config/rulebook_v2.json --spot SPOT --options OPT --confirm-single-run
+```
+
+- **The final test runs once in total,** whatever the rulebook version. It refuses to start without a Gate 1 PASS, stage 2 with
+  stress tests, stability on option prices, and verified rows in `config/reference_data.csv`. A person must first read nine NSE
+  circulars (section 11 of the rulebook).
+- Commit `config/test_runs/` right after the test has started, and again when it has ended. That file is what locks the test window.
+- No other command that looks for trades accepts days from 10 Dec 2024 to 2 Jul 2026.
+
 ## Start here
 
-This folder is the whole project: code, the one governing rulebook (`docs/RULEBOOK_v1.pdf`,
-revision r3) and the two source documents (`docs/reference/`). Every other rulebook,
+This folder is the whole project: code, the two rulebooks (`docs/RULEBOOK_v1.pdf`, revision r3, and
+`docs/RULEBOOK_v2.md`) and the two source documents (`docs/reference/`). Every other rulebook,
 review and zip from earlier is superseded. The ORB-VWAP guide describes a different,
 futures-based strategy and is parked; `orb_buyer` stays here only as benchmark B4.
 
@@ -50,12 +92,12 @@ To reproduce the v1 result (the calendars and the data split are already frozen,
 
 ```bash
 pip install -r requirements.txt          # Python 3.10+
-python -m pytest -q                      # 88 tests, ~25 s
+python -m pytest -q                      # 211 tests, 1 to 2 minutes
 
 # rehearse the whole protocol on a random walk first (meaningless numbers, real plumbing)
 python -m algo.research stage1 --synthetic 900
 
-# the real protocol, in order (v1: done up to stage1)
+# v1's protocol, in order (done up to stage1; v1 stops there, and the test window is kept for v2)
 python -m algo.contracts build --bhavcopy BHAV_DIR                      # NSE bhavcopies -> config/contracts_nifty.csv
 python -m algo.research qa          --spot nifty_spot_1m.csv --options OPT_DIR
 python -m algo.research windows     --spot nifty_spot_1m.csv --options OPT_DIR   # ONCE: freezes the split
@@ -63,12 +105,11 @@ python -m algo.research stage1      --spot nifty_spot_1m.csv                    
 python -m algo.research stage2      --spot nifty_spot_1m.csv --options OPT_DIR --contracts config/contracts_nifty.csv --window validation --stress
 python -m algo.research sensitivity --spot nifty_spot_1m.csv --options OPT_DIR --contracts config/contracts_nifty.csv
 python -m algo.research stability   --spot nifty_spot_1m.csv --options OPT_DIR --contracts config/contracts_nifty.csv
-python -m algo.research test        --spot nifty_spot_1m.csv --options OPT_DIR --contracts config/contracts_nifty.csv --confirm-single-run
 ```
 
 Every research command writes a report to `research/` and appends a row to
-`research/variants.csv`. The `test` command runs the untouched window **once** per
-rulebook hash (a lock file refuses a second run), and refuses while any reference row
+`research/variants.csv`. The `test` command runs the untouched window **once in
+total** (a lock file refuses a second run, whatever the rulebook), and refuses while any reference row
 in force during that window is unverified.
 
 ## Revision r3 (final): what the merge with the Phase 1 rulebook added
@@ -173,12 +214,13 @@ flattens and halts if a file called `KILL` appears.
 ## Layout
 
 ```
-config/       rulebook_v1.json, windows_v1.json (frozen split), reference_data.csv, event_days.csv, nse_holidays.csv
-docs/         RULEBOOK_v1.pdf (r3, the only rulebook), SMC_EVENT_STUDY.md, reference/ (playbook, framework)
+config/       rulebook_v1.json, rulebook_v2.json, windows_v1.json (frozen split), reference_data.csv,
+              event_days.csv, nse_holidays.csv, no_trade_v2.csv (extra no-trade days, v2 only)
+docs/         RULEBOOK_v1.pdf (r3), RULEBOOK_v2.md, SMC_EVENT_STUDY.md, reference/ (playbook, framework)
 smc_engine/   SMC detectors, the signal pipeline, event study (r_bracket)
 algo/         rulebook · strategies/sweep_reclaim · engine · risk · option_risk · oms · positions
               contracts (master) · reference (dated rules) · hist_quotes · recorder · audit · live
               research (qa/windows/stage1/stage2/sensitivity/stability/test) · stats · dataqa
-tests/        88 tests: look-ahead, every rulebook rule, risk maths, live timing, kill switches, gates
+tests/        211 tests: look-ahead, every rulebook rule, risk maths, live timing, kill switches, gates
 example_output/  reports from a synthetic rehearsal, to show the format
 ```

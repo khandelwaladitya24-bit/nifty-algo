@@ -1,12 +1,15 @@
 """Command line: replay the engine over 1-minute NIFTY data.
 
-  python -m algo.run --synthetic 120 --out out_research            # sweep_reclaim_v1, research account
+  python -m algo.run --synthetic 120 --out out_research            # the rulebook's strategy (default v1), research account
+  python -m algo.run --synthetic 120 --rulebook config/rulebook_v2.json --out out_v2
   python -m algo.run --data nifty_1m.csv --options OPT_DIR --account paper --out out_paper   # paper limits enforced
   python -m algo.run --data nifty_1m.csv --profile research --strategies smc_buyer,orb_buyer \
          --set single_lot_exit="'breakeven_and_trail'"
 
 Replays only: this command never talks to a broker. Live trading is disabled by the
 rulebook (accounts.live.enabled = false).
+
+--data refuses any file with days from the untouched test window (smc_engine/locked_window.py), whatever the strategy.
 
 The CSV may carry an optional 'vix' column (India VIX) -- it then drives the
 simulated option IV instead of a constant.
@@ -20,6 +23,7 @@ from dataclasses import fields, replace
 
 import pandas as pd
 
+from smc_engine import locked_window
 from smc_engine.bars import load_minute_csv
 from smc_engine.synthetic import random_walk_minutes
 
@@ -30,11 +34,11 @@ from .engine import TradingEngine
 from .quotes import SimQuoteSource
 from .report import by_strategy, equity_stats, trades_frame, write_report
 from .rulebook import Rulebook
-from .strategies import DEFAULT, REGISTRY
+from .strategies import REGISTRY
 
 
 def make_strategy(name: str, rulebook=None):
-    if name == "sweep_reclaim_v1" and rulebook is not None:
+    if name.startswith("sweep_reclaim_v") and rulebook is not None:
         return REGISTRY[name](rulebook.smc_config(), **rulebook.strategy_kwargs())
     return REGISTRY[name]()
 
@@ -60,6 +64,7 @@ def rehearsal_contracts(df, cfg: AlgoConfig) -> ContractMaster:
 
 def load_data(path: str, timestamp_is_end: bool, cfg: AlgoConfig):
     df = load_minute_csv(path, timestamp_is_end, cfg.session_start, cfg.session_end)
+    locked_window.keep_out(df.ts.dt.date.unique())           # whatever the strategy, profile or rulebook
     raw = pd.read_csv(path)
     raw.columns = [c.strip().lower() for c in raw.columns]
     vix = None
@@ -76,21 +81,28 @@ def main(argv=None) -> None:
     p.add_argument("--synthetic", type=int, default=0)
     p.add_argument("--seed", type=int, default=7)
     p.add_argument("--profile", default=None, choices=list(PROFILES),
-                   help="benchmark strategies only; sweep_reclaim_v1 uses the rulebook accounts")
+                   help="benchmark strategies only; sweep_reclaim_v1 / v2 use the rulebook accounts")
     p.add_argument("--account", default="research", choices=["research", "paper"],
-                   help="sweep_reclaim_v1: research = every signal 1 lot; paper = paper limits enforced")
+                   help="sweep_reclaim_v1 / v2: research = every signal 1 lot; paper = paper limits enforced")
     p.add_argument("--options", help="historical option candles (file or per-expiry directory)")
     p.add_argument("--contracts", help="contract master: NSE bhavcopy file/dir or the simple CSV")
     p.add_argument("--rulebook", default="config/rulebook_v1.json")
     p.add_argument("--capital", type=float, help="override the profile's capital")
-    p.add_argument("--strategies", default=",".join(DEFAULT), help=f"any of: {', '.join(REGISTRY)}")
+    p.add_argument("--strategies", help=f"default: the rulebook's own strategy; any of: {', '.join(REGISTRY)}")
     p.add_argument("--out", default="out_replay")
     p.add_argument("--journal", default=":memory:", help="sqlite path for the order/fill journal")
     p.add_argument("--set", action="append", default=[], metavar="FIELD=VALUE")
     a = p.parse_args(argv)
 
-    names_list = a.strategies.split(",")
-    rb = Rulebook.load(a.rulebook) if "sweep_reclaim_v1" in names_list else None
+    names_list = a.strategies.split(",") if a.strategies else [Rulebook.load(a.rulebook).raw["strategy"]]
+    rb = Rulebook.load(a.rulebook) if any(n.startswith("sweep_reclaim_v") for n in names_list) else None
+    wrong = [n for n in names_list if n.startswith("sweep_reclaim_v") and n != rb.raw["strategy"]]
+    if rb is not None:
+        rb.no_trade_days()                               # v2: a missing or edited no-trade calendar stops the run
+        if a.data:
+            rb.refuse_contract_file(a.contracts)
+    if wrong:
+        raise SystemExit(f"{wrong[0]} does not belong to {a.rulebook} ({rb.raw['strategy']}): pass the matching --rulebook")
     if rb is not None and a.profile is None:
         cfg = rb.algo_config(a.account)
         prof = cfg.profile

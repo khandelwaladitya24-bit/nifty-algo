@@ -107,7 +107,7 @@ class LiquidityMap:
                 break
             if sw.bar_seq - prev.bar_seq < cfg.eq_min_separation_bars:
                 continue
-            if abs(sw.price - prev.price) > cfg.eq_tolerance_points:
+            if abs(sw.price - prev.price) > cfg.eq_tolerance_points + cfg.price_tolerance:
                 continue
             between = [b for b in bars if prev.bar_seq < b.seq < sw.bar_seq]
             if sw.kind == "high":
@@ -124,7 +124,7 @@ class LiquidityMap:
                 kind, side = "EQL", -1
                 if px >= last_close:
                     break
-            dup = any(lv.kind == kind and abs(lv.price - px) <= cfg.eq_tolerance_points
+            dup = any(lv.kind == kind and abs(lv.price - px) <= cfg.eq_tolerance_points + cfg.price_tolerance
                       and sw.tf not in lv.broken_tfs for lv in self.levels)
             if not dup:
                 self._add(kind, px, side, now)
@@ -144,7 +144,7 @@ class SweepDetector:
         self.tf, self.liq, self.cfg, self.kinds = tf, liq, cfg, kinds
 
     def update(self, bar: Bar) -> list[Event]:
-        tf, pen, out = self.tf, self.cfg.sweep_min_penetration, []
+        tf, pen, out = self.tf, self.cfg.sweep_min_penetration - self.cfg.price_tolerance, []
         for lv in self.liq.active(self.kinds):
             if lv.created_at >= bar.end or tf in lv.broken_tfs:
                 continue

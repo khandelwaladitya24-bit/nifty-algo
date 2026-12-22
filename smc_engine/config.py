@@ -32,6 +32,9 @@ class SMCConfig:
     atr_exclude_overnight_gap: bool = False   # rulebook v1: True (first bar of a session uses H - L)
     min_regular_session_bars: int = 0         # rulebook v1: 300 -> shorter (special) sessions set no PDH/PDL
     deadline_covers_retest: bool = False      # rulebook v1: True -> the retest close must also beat the timeout
+    sweep_entry: str = "1m_retest"            # rulebook v2: "5m_close" -> enter at the 5M setup bar's close, no 1M trigger
+    strict_incomplete_bars: bool = False      # rulebook v2: True -> see BarAggregator.flush and SMCEngine._late
+    price_tolerance: float = 0.0              # rulebook v2 (rounding.tolerance_pts): exact touches and wicks survive float rounding
     bar_history: int = 3000          # bars kept per timeframe
 
     # ---- fair value gaps ------------------------------------------------

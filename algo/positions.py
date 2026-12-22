@@ -35,6 +35,10 @@ class PositionManager:
                 if t.status != "open":
                     continue
             plan = t.intent.exit
+            if e.cfg.touch_before_time_stop and plan.basis == "spot":
+                self._spot_exits(t, bar)
+                if t.status != "open":
+                    continue
             if plan.time_exit and ctx.now.time() >= plan.time_exit:
                 e.close_trade(t, "time_exit", urgent=True)
                 continue
@@ -44,10 +48,10 @@ class PositionManager:
                 self._premium_exits(t)
 
     def _spot_exits(self, t, bar) -> None:
-        e, d = self.e, t.direction
-        stop_hit = t.stop is not None and ((bar.low <= t.stop) if d == 1 else (bar.high >= t.stop))
+        e, d, tol = self.e, t.direction, self.e.cfg.smc.price_tolerance
+        stop_hit = t.stop is not None and ((bar.low <= t.stop + tol) if d == 1 else (bar.high >= t.stop - tol))
         tgt_hit = (t.target is not None and not t.partial_done and
-                   ((bar.high >= t.target) if d == 1 else (bar.low <= t.target)))
+                   ((bar.high >= t.target - tol) if d == 1 else (bar.low <= t.target + tol)))
         if stop_hit:
             level = t.stop - d * e.cfg.stop_slip_points          # stress: stops trigger worse
             e.close_trade(t, "stop" if not t.trailing else "trailing_stop", urgent=True, spot_level=level)

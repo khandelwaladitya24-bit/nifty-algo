@@ -14,7 +14,7 @@ any edge at all.
 pip install numpy pandas pytest          # Python 3.10+
 python -m pytest -q                      # 29 tests, ~5 s
 
-# your data
+# your data (the file must end before 10 Dec 2024: later days, up to 2 Jul 2026, are the untouched test window and are refused)
 python -m smc_engine.event_study --data nifty_1m.csv --out results
 
 # no data yet? run the whole pipeline on a random walk (no edge by construction)

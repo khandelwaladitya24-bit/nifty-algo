@@ -1,0 +1,26 @@
+{
+ "windows": {
+  "train": [
+   "2021-05-24",
+   "2023-12-01"
+  ],
+  "validation": [
+   "2023-12-04",
+   "2024-12-09"
+  ],
+  "test": [
+   "2024-12-10",
+   "2026-07-02"
+  ]
+ },
+ "usable_days": 1250,
+ "first_day": "2021-05-24",
+ "last_day": "2026-07-02",
+ "note": "1250 usable days: 625 train, 250 validation, 375 untouched test",
+ "embargo_days": 1,
+ "rulebook": "aed62a889cac6e9f",
+ "created": "2026-12-22T15:48:37",
+ "spot_sha": "d6b5150b7ce03313",
+ "spot": "../data/nifty_spot_1m.csv",
+ "options": "../data/hf/options/NIFTY"
+}

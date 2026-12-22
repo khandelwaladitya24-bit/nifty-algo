@@ -1,0 +1,335 @@
+{
+  "version": "rulebook-v2",
+  "revision": "r2 2026-12-22 (draft): written after v1's pre-registered Stage 1 (36 trades in 878 sessions, too few for a verdict, leaning negative). Changes from v1: more levels (15M equal highs/lows, round numbers); entry at the 5M setup close with no 1M trigger; entries until 14:30; the no-trade calendar and one position at a time applied in Stage 1; alpha 0.025 because v1 and v2 are both judged on the same train + validation data; test window needs 100 trades on 60 days (v1: 50 on 40); benchmark B3 redefined and results by level added; the side of a level (always set by the engine, but never written) is now written down. Exits, stop, target and every 5M setup parameter are unchanged. Clarified in r2, before any v2 result existed and without changing a parameter value: how equal highs/lows are found, paired and expire; when a level is used up; the hours of a session; bars with missing minutes; a setup in the minute a trade exits; stop, target and time-stop formulas; no daily trade cap in the research account; option selection, fills, cancelled entries and every input of net R; extra no-trade days and calendar fingerprints; exact touches despite rounding; where levels and stability blocks start; both gate definitions, the conditions for the test, one test run in total on fixed dates, and what may follow the verdict.",
+  "strategy": "sweep_reclaim_v2",
+  "description": "Liquidity sweep-and-reclaim at the previous day's high/low, 15M equal highs/lows and round numbers; enter at the 5M setup close; long ATM NIFTY weekly option, intraday, 1 lot. Frozen once tagged: any change is v3.",
+  "signal_series": "NIFTY 50 spot index, 1-minute OHLC. Futures prices are NOT a substitute.",
+  "session": "a session is 09:15 to 15:30. A 1M bar is stamped with its start; rows outside 09:15 to 15:29 are dropped before anything else, so they set no open, high, low or level and are not counted. 5M and 15M bars are counted from 09:15",
+  "levels": {
+    "kinds": [
+      "PDH",
+      "PDL",
+      "EQH",
+      "EQL",
+      "RN"
+    ],
+    "definition": "PDH/PDL = max(high) / min(low) of the 1M spot bars of the last regular session (one with at least min_regular_session_bars bars); valid for one session",
+    "round_numbers": true,
+    "round_number_step": 100,
+    "round_number_span": 400,
+    "round_numbers_definition": "every multiple of 100 within 400 points of the session's first 1M open (both ends included), and at least 1 point from it; registered once, at the session's first 1M bar; valid for that session only",
+    "equal_levels": {
+      "tolerance_pts": 8,
+      "min_separation_bars": 3,
+      "lookback_sessions": 3,
+      "definition": "two separate confirmed 15M swing highs (lows), 2 bars each side, at least 3 bars apart, within 8 points of each other, with no higher high (lower low) between them, the earlier one at most 3 sessions back; the level is the more extreme of the two",
+      "swing_definition": "a 15M swing high is a bar whose high is >= the highs of the 2 bars before it and > the highs of the 2 bars after it (mirrored for lows). The 15M bars run on from one session to the next, so the 2 bars on either side may belong to another session. A swing belongs to the session in which it confirms",
+      "between_rule": "no bar strictly between the two swings has a high above the level (a low below it, for lows)",
+      "pairing": "a new swing is paired with the most recent earlier swing that meets every condition. No level is added if an equal level of the same kind still within its life (even one already used up, or broken by a 5M bar) lies within 8 points of the new one, unless a 15M bar that closed before the confirming bar has poked at least p (setup_5m) beyond that level and closed beyond it",
+      "life": "an equal level can be swept from the first 5M bar after the second swing confirms until the end of the third session after that session. It gives at most one setup in its whole life: being used up or broken carries over from session to session"
+    },
+    "side_rule": "a level's side is fixed when it is registered. Above the reference price: a sweep above it is a short. Below: a sweep below it is a long. PDH, PDL and round numbers are registered at the session's first 1M bar against its open, so on a gap day PDH can sit below price and a dip through it that closes back above is a long. A PDH or PDL exactly at the open counts as below. EQH registers above and EQL below the close of the 15M bar that confirms the second swing.",
+    "min_regular_session_bars": 300,
+    "special_sessions": "a session with fewer than 300 1M spot bars (e.g. Muhurat or a short special session) sets no PDH/PDL: the last regular session's levels are used; list special-session dates in the event calendar so they are not traded"
+  },
+  "setup_5m": {
+    "sweep_min_penetration_pts": 1.0,
+    "rejection_wick_min_frac": 0.35,
+    "arms_per_level": 1,
+    "definition": "level above (side +1): H5 >= L + p and C5 < L and (H5 - max(O5,C5)) / (H5 - L5) >= w -> short; level below (side -1): L5 <= L - p and C5 > L and (min(O5,C5) - L5) / (H5 - L5) >= w -> long; H5 = L5 -> no setup. A 5M bar that pokes at least p beyond a level and CLOSES beyond it breaks the level: no further setups there. A close exactly at the level is neither a sweep nor a break. Each level is swept (armed) at most once: the first 5M bar that pokes at least p beyond it and closes back uses the level up, whether or not it gives a trade: also when the wick is too small, outside the entry window, on a no-trade day or while a trade is open.",
+    "incomplete_bars": "a 5M bar whose last 1M bar is missing gives no setup, but it still uses up or breaks a level. Other missing minutes: the bar is built from the minutes present. A bar left unfinished when a session ends is judged against that session's levels, never the next session's"
+  },
+  "trigger_1m": {
+    "swing_bars_each_side": 2,
+    "swing_available": "after the 2nd right-hand bar closes (confirmed_at <= start of the bar being judged)",
+    "micro_swing_lookback_min": 30,
+    "trigger_timeout_min": 30,
+    "fvg_window_bars": 3,
+    "fvg_definition": "bullish: L(c3) - H(c1) >= m, zone [H(c1), L(c3)]; bearish: L(c1) - H(c3) >= m, zone [H(c3), L(c1)]; exists from the close of c3; c3 closes on the CHOCH bar or within 3 bars after it",
+    "fvg_min_points": 0.5,
+    "fvg_min_atr": 0.05,
+    "atr_period": 14,
+    "atr_method": "Wilder ATR on 1M spot bars; first bar of each session uses H-L (overnight gap excluded); value at bar t includes bar t",
+    "retest_timeout_bars": 10,
+    "retest_rule": "touch_and_hold: a later 1M bar (c3+1 .. c3+10) with L <= zone top (bullish) / H >= zone bottom (bearish), that did not reach the stop and did not CLOSE beyond the zone's far edge; touch then close through = reset",
+    "deadline_covers_retest": true,
+    "deadline": "one deadline: CHOCH, FVG and the retest close (the signal) must all come within trigger_timeout_min of the 5M setup bar's close",
+    "used_by": "benchmark B3 only: v2's own entry has no 1M trigger. In B3 setups may arm from 09:15 and the retest bar must start at or after 09:30 and close by 14:30"
+  },
+  "entry": {
+    "mode": "5m_close",
+    "window_start": "09:30",
+    "window_end": "14:30",
+    "window_rule": "the 5M setup bar closes between 09:30 and 14:30, both included (first possible entry: the 09:25-09:30 bar)",
+    "spot_reference": "close of the 5M setup bar; stop and target are fixed spot levels set from it at the signal",
+    "one_position": "applies in every stage and account. One open position at a time (a pending option entry counts as open): a setup while a trade is open is skipped. The minute in which a trade exits still counts as open, so a setup at the close of that minute is skipped too. Several levels swept by one bar in one direction give one trade, credited to the level registered first: equal levels carried over from earlier sessions, then PDH, PDL, round numbers from low to high, then that day's equal levels. A bar with setups in both directions gives no trade"
+  },
+  "option_selection": {
+    "contract_source": "dated contract master (NSE bhavcopy / broker instrument file); historical runs: the contracts present in the option data",
+    "contract_files": "on real data a separate contract file (--contracts) is refused in every stage: expiries and strikes come from the option data, lot sizes from reference_data",
+    "right": "long signal: buy the call (CE); short signal: buy the put (PE)",
+    "expiry": "nearest listed expiry; on its expiry day the next listed expiry",
+    "strike": "listed strike nearest to the spot reference (ATM); if two are equally near, the lower",
+    "max_spread_abs": 0.5,
+    "max_spread_frac": 0.01,
+    "min_premium": 20,
+    "max_premium": 400,
+    "max_quote_age_sec": 15,
+    "filters": "no trade if ask - bid is above the larger of max_spread_abs and max_spread_frac x mid, if the mid is outside min_premium..max_premium, if the quote is older than max_quote_age_sec, or if no contract is listed"
+  },
+  "orders": {
+    "type": "limit only",
+    "reprice_interval_sec": 2,
+    "chase_steps": 3,
+    "chase_frac": 0.34,
+    "marketable_buffer_ticks": 2,
+    "entry_timeout_sec": 15,
+    "cancel_if_spot_beyond_r": 0.5,
+    "cancel_if_stop_touched": true,
+    "exit_retry_sec": 2,
+    "exit_max_failures": 3
+  },
+  "exit": {
+    "stop_buffer_pts": 2.5,
+    "target_r": 2.0,
+    "time_stop": "15:00",
+    "square_off": "15:15",
+    "single_lot_exit": "exit_at_target",
+    "same_minute_stop_and_target": "stop first"
+  },
+  "exit_definition": {
+    "stop": "long: L5 - stop_buffer_pts; short: H5 + stop_buffer_pts (L5 / H5 = low / high of the 5M setup bar)",
+    "R": "abs(spot reference - stop)",
+    "target": "spot reference + target_r x R (long) or - target_r x R (short); the whole lot is sold there; no trailing, no partial exit",
+    "monitoring": "1M spot bars, from the minute after the signal; a touch is enough",
+    "gap": "Stage 1: a minute that opens beyond the stop exits at that open",
+    "time_stop": "a trade still open at 15:00 is closed at the close of the minute that ends then; a stop or target touched in that minute counts first"
+  },
+  "rounding": {
+    "tolerance_pts": 0.000001,
+    "rule": "prices are compared as exact decimals: a stop, a target or a cancel limit is reached, a rejection wick is long enough, a level is poked by sweep_min_penetration_pts and two prices are within the equal-level tolerance, also when computer rounding misses it by up to tolerance_pts (far below one tick of 0.05)"
+  },
+  "risk_model": {
+    "planned_loss": "full revaluation of the option at the spot stop (Black-76 on the option's own IV), entry at ask + 2 ticks, exit at model - half spread - 2 ticks, all per-unit amounts x quantity, + round-trip costs",
+    "inputs": {
+      "time_of_pricing": "all quotes, the implied volatility and the entry price of the planned loss are those at the close of the decision minute; the stop is assumed hit stop_horizon_min later, or at 15:00 if that is earlier",
+      "interest_rate": 0.065,
+      "forward": "spot x exp(interest_rate x T); for the exit: the stop level with the T that is left then",
+      "T": "trading time in years: (minutes left until 15:30 / 375 + n x (1 + overnight_weight)) / trading_days_per_year, where n is the number of days after today up to the expiry day that are weekdays and not in the holiday calendar",
+      "overnight_weight": 0.35,
+      "trading_days_per_year": 252,
+      "implied_volatility": "solved from the option's mid; fallback_iv if there is no solution",
+      "fallback_iv": 0.13
+    },
+    "costs": {
+      "brokerage_per_order_rs": 20,
+      "gst": 0.18,
+      "sebi_fee": 0.000001,
+      "stamp_duty": 0.00003,
+      "rule": "per executed order: brokerage; on the premium: NSE charge and SEBI fee on both sides, stamp duty on the purchase, STT on the sale; GST on brokerage + NSE charge + SEBI fee. STT and NSE charge by date from reference_data"
+    },
+    "stop_horizon_min": 30,
+    "iv_shock_vol_pts": 0.5,
+    "iv_shock_direction": "down: the implied volatility at the stop is iv_shock_vol_pts lower than the one at the decision, which makes the planned loss larger",
+    "calibration_check": "stage-2 reports the realised stop-exit loss / planned loss; it is a diagnostic, never re-tuned inside v2",
+    "exit_spread_mult": 1.0,
+    "max_loss": "premium paid x quantity + costs",
+    "net_r": "net rupees after all costs / planned_loss, both for the traded quantity"
+  },
+  "accounts": {
+    "research": {
+      "capital": 200000,
+      "lots": 1,
+      "sizing": "every signal, 1 lot",
+      "max_trades_per_day": null,
+      "purpose": "hypothetical account that measures the edge on every signal; the paper budget is recorded per trade",
+      "limits": "max_open_trades and the emergency close (emergency_loss_mult x planned loss, then no more entries that day) apply; the paper account's daily trade count, daily loss limit, risk per trade and premium limits are recorded, never enforced. Every gate uses this account"
+    },
+    "paper": {
+      "capital": 200000,
+      "lots": 1,
+      "risk_per_trade": 0.0025,
+      "daily_loss_limit": 0.005,
+      "max_premium_frac": 0.075,
+      "max_premium_at_risk_rupees": 15000,
+      "max_open_trades": 1,
+      "max_trades_per_day": 2,
+      "emergency_loss_mult": 2.0
+    },
+    "live": {
+      "enabled": false,
+      "note": "no real-money trading in v2; the paper record is the deliverable",
+      "minimum_before_real_money": "all three, in this order, and none of them shows that money will be made: (1) the one test run ends in PROMISING FOR PAPER; (2) the 12-week forward paper period passes, with live spreads, fills and costs no worse than assumed; (3) a pilot of one lot at a time, with a total loss limit fixed in writing beforehand that the student can afford to lose completely, and trading stops for good when it is reached. Going live is a separate decision by the student and needs a new version"
+    }
+  },
+  "no_trade": {
+    "event_calendar": "config/event_days.csv",
+    "event_rule": "the three files decide, not this description. event_calendar lists RBI policy days, Union Budget days, Lok Sabha and assembly result days that fall on a trading day, special sessions (fewer than 300 one-minute bars), and the larger data gaps of the spot file (whole days, or roughly 40 or more missing minutes in a session) with the session after each. A session with a single missing minute is a normal day (28 Mar 2023). Levels are still tracked on no-trade days",
+    "holiday_calendar": "config/nse_holidays.csv",
+    "extra_calendar": "config/no_trade_v2.csv",
+    "extra_rule": "a special session missing from event_calendar (12 Nov 2023), and the 22 trade dates on which the expiry that option_selection would buy has no file in the option data (missing: 3 Nov 2021, 20 Oct 2025, 16, 23 and 30 Jun 2026). Skipped in every stage",
+    "calendar_rule": "a date in any of the three files is a no-trade day in every stage and account. A fingerprint is the first 16 hex digits of the sha256 of a file's ISO dates up to `through`, sorted, joined by newlines. A missing file or another fingerprint stops every stage. Dates after `through` may be added at any time",
+    "calendar_fingerprints": {
+      "through": "2026-07-07",
+      "config/event_days.csv": "d8d1b35e93348a1e",
+      "config/nse_holidays.csv": "b84005f233fc1448",
+      "config/no_trade_v2.csv": "5b0f4026eba6bc4c"
+    },
+    "stale_spot_sec": 10,
+    "flatten_if_feed_lost_sec": 30
+  },
+  "reference_data": {
+    "file": "config/reference_data.csv",
+    "rule": "lot sizes, expiry weekday, STT and NSE charge by date. Not part of this file's hash: a wrong value may be corrected, only from an official document. Every stage report prints a fingerprint of the values (item, date, value, rule)"
+  },
+  "sensitivity": {
+    "method": "one at a time around v2, train + validation only, reported not selected",
+    "values": {
+      "sweep_min_penetration_pts": [
+        0.5,
+        2.0
+      ],
+      "rejection_wick_min_frac": [
+        0.25,
+        0.5
+      ],
+      "stop_buffer_pts": [
+        1.5,
+        5.0
+      ],
+      "target_r": [
+        1.5,
+        3.0
+      ]
+    },
+    "not_covered": "the settings new in v2 (round-number step and span, equal-level tolerance, entry window end) have no sensitivity run"
+  },
+  "windows": {
+    "method": "chronological split of the trading days actually covered by spot AND option data",
+    "usable_day": "a day with at least 300 1M spot bars and option data",
+    "train": 0.5,
+    "validation": 0.2,
+    "test": 0.3,
+    "min_days_for_historical_holdout": 400,
+    "short_history_rule": "below that: train 70% / validation 30%, and the untouched test is the forward paper-trading period",
+    "embargo_days": 1,
+    "embargo_rule": "calendar days dropped at the start of the test window only: the first tested day is 11 Dec 2024",
+    "levels_at_window_start": "Stage 1, sensitivity and stability run train + validation as one stretch, so levels carry over from train into validation. Stage 2 on validation alone and the test start with no levels: their first session has no PDH/PDL and no equal levels from before",
+    "split": {
+      "train": [
+        "2021-05-24",
+        "2023-12-01"
+      ],
+      "validation": [
+        "2023-12-04",
+        "2024-12-09"
+      ]
+    },
+    "spot_file": {
+      "name": "data/nifty_spot_1m.csv",
+      "sha256_16": "d6b5150b7ce03313",
+      "rule": "on real data `windows`, every stage and the test accept only this file, byte for byte. Fixed dates are not enough: days could be cut out of the file"
+    },
+    "test_window": [
+      "2024-12-10",
+      "2026-07-02"
+    ],
+    "test_window_rule": "both days included. On real data every command except `test` refuses these days, whatever the rulebook version, strategy, windows file or output folder. The three windows are fixed: on real data every command refuses a split with any other date. `windows` and `qa` may read the whole file: they count days and minutes and compute no signal",
+    "frozen_file": "config/windows_v2.json",
+    "note": "computed from the same data as v1, so the same split; the test window (10 Dec 2024 to 2 Jul 2026) has never been used"
+  },
+  "statistics": {
+    "bootstrap_resamples": 10000,
+    "mean_block_days": 5,
+    "alpha": 0.025,
+    "alpha_note": "0.05 / 2 because v1 and v2 use the same train + validation data. This is a minimum correction, not a full one: v2 was designed after v1's Stage 1 report, including its benchmarks, had been read. Only the test window is free of that",
+    "interval": "two-sided 97.5% (1 - alpha) stationary-bootstrap percentile interval of the mean per trade; whole days are resampled, days without a trade included",
+    "benchmark_seed": 7,
+    "bootstrap_seed": 0
+  },
+  "benchmarks": {
+    "random_replications": 1000,
+    "match_minutes": 15,
+    "match_on": [
+      "direction",
+      "time of day +-15 min inside the entry window (minute closes from 09:30 to 14:30, both included)",
+      "gap day",
+      "days-to-expiry bucket",
+      "India VIX tercile when available"
+    ],
+    "match_detail": "random entries come from other days that are not no-trade days. A gap day is a session whose first 1M open is above the high or below the low of the session before it in the data, whatever that session's length. Days to expiry in weekdays: 0, 1, 2-3, 4+. If fewer than 20 days match, drop VIX, then days to expiry, then gap day. The v2 spot file has no VIX, so that match is not used",
+    "match_stop": "same stop distance (points), same target in R, same time stop",
+    "b2": "opposite side: at each v2 entry, a trade the other way with the same entry price, stop distance, target and time stop (reported only; the one-position rule is not applied to it again)",
+    "b3": "the same levels and window with v1's 1M trigger (CHOCH + FVG + retest): shows whether confirmation helps once trades are frequent (reported only)",
+    "b4": "opening-range breakout on spot (reported only): its own stop (middle of the 09:15-09:30 range), a 14:30 time stop and its own entry filters (orb_spot_trades in algo/research.py), the same target in R; not subject to one position at a time",
+    "by_level": "results by level group: previous-day high/low, 15M equal highs/lows, round numbers (reported only; no level is dropped on this evidence inside v2)"
+  },
+  "execution_model": {
+    "minute_option_data": "minute_conservative: the entry fills in the next minute at the ask of that minute's open plus, if the option's mid at the decision close was higher than its mid at that open, the difference, rounded to a tick (in practice the ask of the higher of the two prices, give or take a tick); missed if the option did not trade in that minute; stop exits at the minute's low bid less 2 ticks; target exits at the close bid less 2 ticks; time-stop exits at the close bid",
+    "entry_cancel": "on candles the two cancel rules in `orders` are checked once, before the fill, against the open of the next 1M spot bar: no trade if it opens cancel_if_spot_beyond_r x R or more from the spot reference in the trade's favour, or at or beyond the stop. It is reported as a missed entry and the position is free again. Stage 1 does not apply this, so it can count trades that stage 2 and the test do not take",
+    "emergency_close": "judged at the close of every minute in which the trade is open, after stop, target and time stop. The loss is what selling at the option's close bid would give, after the costs paid so far; if it is more than emergency_loss_mult x planned_loss, the lot is sold at that bid and there are no more entries that day. A candle's low does not count",
+    "no_candle_at_exit": "if the option has no candle in the exit minute, its last candle is used, at most 5 minutes old (the low for a stop, the close otherwise). With none that recent the exit fails and is tried again every minute, at the close bid; after exit_max_failures failures in a row there are no more entries that day",
+    "missing_last_minute": "if the 1M spot bar that ends at 15:00 is missing, Stage 1 leaves out a trade that is still open then, as if it had not been taken; stage 2 and the test close it at the next bar",
+    "modelled_spread": "candles have no bid or ask: spread = max(Rs 0.10, 0.2% of the price), half on each side, each rounded outward to a tick of Rs 0.05. An assumption, not yet checked against recorded quotes",
+    "sub_minute": "recorded quotes only (recorder.py)"
+  },
+  "sample_size": {
+    "min_trades": 100,
+    "min_trade_days": 60,
+    "min_window_days": 120,
+    "test_min_trades": 100,
+    "test_min_trade_days": 60
+  },
+  "gates": {
+    "gate1_definition": [
+      "Stage 1, spot R on train + validation; applied in this order",
+      "INCONCLUSIVE: fewer than min_trades trades, min_trade_days trade days or min_window_days days",
+      "PASS: the lower end of statistics.interval for (trade R - mean R of its matched random entries) is above zero AND the one-sided p-value is at most gate1_max_p_vs_random. p = (1 + replications whose mean R is at least the strategy's) / (1 + replications)",
+      "FAIL: anything else"
+    ],
+    "gate1_fail_meaning": "FAIL means an edge over random entries was not shown. It does not mean that there is none. The report gives the interval, and only gaps above its upper end are ruled out",
+    "test_preconditions": "the test may run only after, for this rulebook hash, the same spot data file and option files of the same names and sizes: Gate 1 = PASS; stage 2 with its stress tests reported on validation (no pass mark of its own); stability run on option prices; every reference row in force in the test window verified. A refusal does not use up the test",
+    "test_single_run": "one run in total on the test window (10 Dec 2024 to 2 Jul 2026), whatever the rulebook version or hash. The verdict is final: an INCONCLUSIVE test is not extended or repeated. If a run stops before any result is printed or saved, the same rulebook may be started again, unchanged and on the same spot and option files, and the reason is recorded and printed in the report. A run that stops after its trade list is saved but before its report has used the test up, without a verdict",
+    "test_lock": "the run is recorded in config/test_runs/test_2024-12-10_2026-07-02.lock, which must be committed to git right after the test has started, and again when it has ended. A program cannot notice a lock that was deleted, or a copy of the project without it: there, one run in total is a promise by the student",
+    "gate2_metric": "mean net R per closed trade (net rupees after costs / planned loss), research account, test window, compared with zero, not with random entries",
+    "gate2_definition": [
+      "applied in this order; the first line that is met gives the verdict",
+      "INCONCLUSIVE: fewer than test_min_trades trades, test_min_trade_days trade days or min_window_days days",
+      "FAIL: mean net R <= 0, or <= 0 under spread_x2",
+      "INCONCLUSIVE: the lower end of statistics.interval is not above zero",
+      "INCONCLUSIVE: half the interval's width is above gate2_max_ci_half_width_r",
+      "INCONCLUSIVE: stability: fewer than gate2_min_positive_blocks of the 2-month blocks of train + validation that have trades show mean net R > 0",
+      "INCONCLUSIVE: mean net R <= 0 under any other stress in gate2_must_pass_stress",
+      "INCONCLUSIVE: total net P&L <= 0, or one calendar month gives more than gate2_max_month_share of it",
+      "otherwise PASS, printed as PROMISING FOR PAPER: forward paper trading only"
+    ],
+    "after_verdict": "FAIL at either gate ends v2. Gate 1 INCONCLUSIVE: no verdict, and the test window stays closed. Unless a gate says FAIL, the forward paper period may run as a software check. It is never evidence of profit",
+    "gate1_ci_of_difference_above_zero": true,
+    "gate1_max_p_vs_random": 0.025,
+    "gate2_min_positive_blocks": 0.6,
+    "gate2_max_ci_half_width_r": 0.3,
+    "gate2_max_month_share": 0.4,
+    "gate2_must_pass_stress": [
+      "spread_x2",
+      "plus_1_tick",
+      "missed_20pct",
+      "costs_plus_25pct"
+    ],
+    "stress_definitions": {
+      "spread_x2": "every spread doubled",
+      "plus_1_tick": "every fill Rs 0.05 worse",
+      "missed_20pct": "each entry is missed with probability 0.2 (seed 0)",
+      "costs_plus_25pct": "statutory charges x 1.25; brokerage unchanged"
+    }
+  },
+  "forward_paper": "12 weeks fixed in advance, live market data, simulated fills, research account. If too few signals arrive, the period is extended, not read early. Pass = no unresolved critical fault, every live signal matches the replay, fills inside the spreads observed. This checks the software, not the profitability",
+  "stability_blocks_months": 2,
+  "stability_blocks_rule": "blocks of 2 calendar months, counted from the 1st of the month of the first session of train: 1 May to 30 Jun 2021 (the data start on 24 May), 1 Jul to 31 Aug 2021, and so on until validation ends. Blocks without a trade are not counted",
+  "stage1": {
+    "apply_no_trade_calendar": true,
+    "one_position_at_a_time": true,
+    "b3": "v2_with_1m_trigger",
+    "report_by_level": true,
+    "note": "v1's Stage 1 did not apply the no-trade calendar (1 trade on an RBI day); v2 applies it to the strategy and every benchmark"
+  }
+}

@@ -1,0 +1,33 @@
+date,event
+# Extra no-trade days for rulebook v2 (no_trade.extra_calendar in rulebook_v2.json). v1 does not use this file.
+# Rule: special sessions that event_days.csv does not list, and trade dates on which the option expiry that the rule
+# would buy has no file in the option data. Skipped in every stage.
+# The missing expiries come from the option FILE NAMES, the weekday rule and nse_holidays.csv only; no price was read. On
+# an expiry day the rule buys the next expiry, so a gap starts on the expiry day before the missing one.
+# --- Special session
+2023-11-12,Muhurat trading session (Sunday; 62 one-minute bars in the evening)
+# --- Expiry 3 Nov 2021 missing
+2021-10-28,Option data gap: expiry 2021-11-03 has no file
+2021-10-29,Option data gap: expiry 2021-11-03 has no file
+2021-11-01,Option data gap: expiry 2021-11-03 has no file
+2021-11-02,Option data gap: expiry 2021-11-03 has no file
+# --- Expiry 20 Oct 2025 missing
+2025-10-14,Option data gap: expiry 2025-10-20 has no file
+2025-10-15,Option data gap: expiry 2025-10-20 has no file
+2025-10-16,Option data gap: expiry 2025-10-20 has no file
+2025-10-17,Option data gap: expiry 2025-10-20 has no file
+# --- Expiries 16, 23 and 30 Jun 2026 missing
+2026-06-09,Option data gap: expiry 2026-06-16 has no file
+2026-06-10,Option data gap: expiry 2026-06-16 has no file
+2026-06-11,Option data gap: expiry 2026-06-16 has no file
+2026-06-12,Option data gap: expiry 2026-06-16 has no file
+2026-06-15,Option data gap: expiry 2026-06-16 has no file
+2026-06-16,Option data gap: expiry 2026-06-23 has no file
+2026-06-17,Option data gap: expiry 2026-06-23 has no file
+2026-06-18,Option data gap: expiry 2026-06-23 has no file
+2026-06-19,Option data gap: expiry 2026-06-23 has no file
+2026-06-22,Option data gap: expiry 2026-06-23 has no file
+2026-06-23,Option data gap: expiry 2026-06-30 has no file
+2026-06-24,Option data gap: expiry 2026-06-30 has no file
+2026-06-25,Option data gap: expiry 2026-06-30 has no file
+2026-06-29,Option data gap: expiry 2026-06-30 has no file

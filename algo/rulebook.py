@@ -26,7 +26,7 @@ from datetime import date, datetime, time, timedelta
 from smc_engine.config import SMCConfig
 
 from .config import AlgoConfig, Profile
-from .reference import load_event_days
+from .reference import calendar_fingerprint, load_event_days
 
 CORE = ("sweep_min_penetration_pts", "rejection_wick_min_frac", "stop_buffer_pts", "target_r")
 _PATHS = {"sweep_min_penetration_pts": ("setup_5m",), "rejection_wick_min_frac": ("setup_5m",),
@@ -63,6 +63,15 @@ class Rulebook:
         return self.raw["version"]
 
     @property
+    def short(self) -> str:
+        """"v1", "v2": for report text."""
+        return self.version.replace("rulebook-", "")
+
+    @property
+    def ci_pct(self) -> str:
+        return f"{(1 - self.raw['statistics']['alpha']) * 100:g}%"
+
+    @property
     def live_enabled(self) -> bool:
         return bool(self.raw.get("accounts", {}).get("live", {}).get("enabled", False))
 
@@ -70,7 +79,7 @@ class Rulebook:
         return {k: self.raw[_PATHS[k][0]][k] for k in CORE}
 
     def sensitivity_variants(self) -> list["Rulebook"]:
-        """One-at-a-time: each parameter moved to each listed value, the others at v1."""
+        """One-at-a-time: each parameter moved to each listed value, the others as frozen."""
         out = []
         for k, vals in self.raw["sensitivity"]["values"].items():
             for v in vals:
@@ -89,15 +98,43 @@ class Rulebook:
         raw["_variant_of"] = self.hash
         return Rulebook(raw, self.path)
 
+    # -- no-trade calendars --------------------------------------------------------------
+    def calendar(self, key: str) -> frozenset:
+        """Dates of one calendar file under `no_trade`. v2 on: a missing file, or dates that differ from the frozen
+        fingerprint, stop the run. v1 has neither key: a missing file still means "no dates", as tagged."""
+        nt = self.raw["no_trade"]
+        path, frozen = nt.get(key, ""), nt.get("calendar_fingerprints")
+        days = load_event_days(path, required="extra_calendar" in nt)
+        if frozen is not None:
+            got = calendar_fingerprint(days, frozen["through"])
+            if got != frozen.get(path):
+                raise SystemExit(f"{path}: its dates up to {frozen['through']} are not the ones frozen in {self.version} "
+                                 f"(fingerprint {got}, rulebook {frozen.get(path)}). Only later dates may be added.")
+        return days
+
+    def no_trade_days(self) -> frozenset:
+        """Every date the strategy may not trade: events, NSE holidays and (v2) the extra calendar."""
+        out = self.calendar("event_calendar") | self.calendar("holiday_calendar")
+        return out | self.calendar("extra_calendar") if "extra_calendar" in self.raw["no_trade"] else out
+
     # -- translation into engine settings ----------------------------------------------
     def smc_config(self) -> SMCConfig:
         r = self.raw
+        if r["setup_5m"].get("arms_per_level", 1) != 1:
+            raise SystemExit("setup_5m.arms_per_level must be 1: the engine uses a level up at its first sweep")
         s5, t1, en = r["setup_5m"], r["trigger_1m"], r["entry"]
         n = t1["swing_bars_each_side"]
         return SMCConfig(
             setups_enabled=("sweep_reclaim",),
             setup_level_kinds=tuple(r["levels"]["kinds"]),
-            round_number_step=100.0 if r["levels"].get("round_numbers") else 0.0,
+            round_number_step=float(r["levels"].get("round_number_step", 100.0)) if r["levels"].get("round_numbers") else 0.0,
+            round_number_span=float(r["levels"].get("round_number_span", 400.0)),
+            eq_tolerance_points=float(r["levels"].get("equal_levels", {}).get("tolerance_pts", 8.0)),
+            eq_min_separation_bars=int(r["levels"].get("equal_levels", {}).get("min_separation_bars", 3)),
+            eq_lookback_sessions=int(r["levels"].get("equal_levels", {}).get("lookback_sessions", 3)),
+            sweep_entry=en.get("mode", "1m_retest"),
+            strict_incomplete_bars="incomplete_bars" in s5,
+            price_tolerance=float(r.get("rounding", {}).get("tolerance_pts", 0.0)),
             sweep_min_penetration=s5["sweep_min_penetration_pts"],
             rejection_wick_min_frac=s5["rejection_wick_min_frac"],
             require_trend_colored_body=False,
@@ -125,13 +162,16 @@ class Rulebook:
         paper = a["paper"]
         if account == "research":
             r = a["research"]
-            return Profile("rulebook_research", r["capital"], ("long_premium",), ("sweep_reclaim_v1",),
+            return Profile("rulebook_research", r["capital"], ("long_premium",), (self.raw["strategy"],),
                            risk_per_trade=paper["risk_per_trade"], max_premium_frac=paper["max_premium_frac"],
                            max_premium_at_risk=paper["max_premium_at_risk_rupees"],
-                           daily_loss_limit=paper["daily_loss_limit"], max_trades_per_day=paper["max_trades_per_day"],
+                           daily_loss_limit=paper["daily_loss_limit"],
+                           # v2 says null: every signal trades, the paper cap is only recorded. v1 has no key: the paper cap
+                           max_trades_per_day=r.get("max_trades_per_day", paper["max_trades_per_day"]),
+                           paper_trades_per_day=paper["max_trades_per_day"],
                            max_open_trades=paper["max_open_trades"], max_lots=r["lots"])
         if account == "paper":
-            return Profile("rulebook_paper", paper["capital"], ("long_premium",), ("sweep_reclaim_v1",),
+            return Profile("rulebook_paper", paper["capital"], ("long_premium",), (self.raw["strategy"],),
                            risk_per_trade=paper["risk_per_trade"], max_premium_frac=paper["max_premium_frac"],
                            max_premium_at_risk=paper["max_premium_at_risk_rupees"],
                            daily_loss_limit=paper["daily_loss_limit"], max_trades_per_day=paper["max_trades_per_day"],
@@ -161,9 +201,12 @@ class Rulebook:
             max_spread_abs=o["max_spread_abs"], max_spread_frac=o["max_spread_frac"],
             min_premium=o["min_premium"], max_premium=o["max_premium"],
             max_quote_age_sec=o["max_quote_age_sec"],
-            no_trade_dates=load_event_days(r["no_trade"]["event_calendar"]),
-            holidays=tuple(sorted(load_event_days(r["no_trade"].get("holiday_calendar", "")))),
+            no_trade_dates=(self.no_trade_days() if r.get("stage1", {}).get("apply_no_trade_calendar")   # as in Stage 1
+                            else self.calendar("event_calendar")),
+            holidays=tuple(sorted(self.calendar("holiday_calendar"))),
             require_contract_master=True, size_every_signal=research,
+            skip_entry_in_exit_minute=bool(r.get("stage1", {}).get("one_position_at_a_time")),
+            touch_before_time_stop="exit_definition" in r,   # v2: exit_definition.time_stop
             emergency_loss_mult=paper["emergency_loss_mult"],
             stop_horizon_min=rm["stop_horizon_min"], iv_shock_vol_pts=rm["iv_shock_vol_pts"],
             exit_spread_mult=rm["exit_spread_mult"],
@@ -197,3 +240,9 @@ class Rulebook:
             raise SystemExit(f"window {name!r} is not available: {self.frozen_windows(path).get('note', '')}")
         a, b = w[name]
         return date.fromisoformat(a), date.fromisoformat(b)
+
+    def refuse_contract_file(self, path: str | None) -> None:
+        """option_selection.contract_files (v2 on): on real data only the contracts in the option data count."""
+        if path and "contract_files" in self.raw["option_selection"]:
+            raise SystemExit(f"refused: --contracts does not belong to {self.version} on real data. Expiries and strikes come "
+                             "from the option data, lots from config/reference_data.csv.")

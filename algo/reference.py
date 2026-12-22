@@ -13,6 +13,7 @@ no lot column, and the weekday rule is only used by synthetic rehearsals.
 from __future__ import annotations
 
 import csv
+import hashlib
 import os
 from dataclasses import dataclass
 from datetime import date
@@ -116,7 +117,18 @@ def unverified_in(lo: date, hi: date) -> list[RefRow]:
     return [r for r in rows_in_force(lo, hi) if not r.verified]
 
 
-def load_event_days(path: str) -> frozenset[date]:
+def reference_fingerprint() -> str:
+    """16 hex digits over the values in use (item, date, value, rule); notes and `verified` do not change it."""
+    rows = sorted(f"{r.item}|{r.effective_from}|{r.value}|{r.rule}" for r in load_reference())
+    return hashlib.sha256("\n".join(rows).encode()).hexdigest()[:16]
+
+
+def calendar_fingerprint(days, through: str) -> str:
+    """Rulebook v2, no_trade.calendar_rule: the ISO dates up to `through`, sorted, joined by newlines."""
+    return hashlib.sha256("\n".join(sorted(str(d) for d in days if str(d) <= through)).encode()).hexdigest()[:16]
+
+
+def load_event_days(path: str, required: bool = False) -> frozenset[date]:
     days = set()
     try:
         with open(path) as f:
@@ -126,5 +138,6 @@ def load_event_days(path: str) -> frozenset[date]:
                     continue
                 days.add(date.fromisoformat(line.split(",")[0].strip()))
     except FileNotFoundError:
-        pass
+        if required:
+            raise SystemExit(f"no-trade calendar {path!r} not found: this rulebook may not run without it")
     return frozenset(days)

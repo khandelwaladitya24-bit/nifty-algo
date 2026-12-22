@@ -1,26 +1,26 @@
 # Dated reference data. Every row needs an OFFICIAL document before the locked test run:
 # NSE circular number (nseindia.com > Resources > Exchange communication > Circulars), the Finance Act /
 # CBDT notification for STT, or a broker contract note for the charges actually levied.
-# Set verified=yes only after reading that document. `python -m algo.research test` refuses to run while
-# a row that applies inside the test window is verified=no (see --accept-unverified-reference).
+# Set verified=yes only after reading that document. `python -m algo.research test` refuses to run on real data
+# while a row that applies inside the test window is verified=no. There is no flag to skip this.
 item,effective_from,value,rule,secondary_source,official_document,verified
 lot_size,2000-01-01,75,trade_date,"lot before the 2021 revision (NSE: present market lot 75)",NSE circular 28/2021 (NSE/FAOP/47854) dated 31 Mar 2021,yes
 lot_size,2021-07-29,50,expiry,"monthly from Jul 2021 expiry and weekly from Aug 2021 expiry; May/Jun monthlies and May-Jul weeklies stay 75",NSE circular 28/2021 (NSE/FAOP/47854) dated 31 Mar 2021,yes
-lot_size,2024-04-26,25,trade_date,"Zerodha bulletin 2 Apr 2024: all NIFTY contracts trade in lots of 25 from trade date 26 Apr 2024",NSE circular (Apr 2024 lot revision) -- add number,no
-lot_size,2025-01-02,75,expiry,"Kotak/Zerodha on NSE Oct 2024 circular: new contracts only; last weekly on 25 = 19 Dec 2024, monthly 30 Jan 2025 stays 25",NSE circular (18 Oct 2024) -- add number,no
-lot_size,2026-01-06,65,expiry,"Fyers notice: last weekly on 75 = 23 Dec 2025, monthly 30 Dec 2025 on 75",NSE circular -- add number,no
-expiry_weekday,2000-01-01,Thursday,trade_date,,,no
-expiry_weekday,2025-09-01,Tuesday,trade_date,PhonePe Invest article,NSE circular -- add number,no
+lot_size,2024-04-26,25,trade_date,"Zerodha bulletin 2 Apr 2024: all NIFTY contracts trade in lots of 25 from trade date 26 Apr 2024",NSE circular 37/2024 (NSE/FAOP/61415) dated 2 Apr 2024,no
+lot_size,2025-01-02,75,expiry,"new contracts only; last weekly on 25 = 19 Dec 2024, monthly 30 Jan 2025 stays 25; quarterly/half-yearly moved to 75 at end of 26 Dec 2024",NSE circular 128/2024 (NSE/FAOP/64625) dated 18 Oct 2024,no
+lot_size,2026-01-06,65,expiry,"last weekly on 75 = 23 Dec 2025, monthly 30 Dec 2025 on 75; quarterly/half-yearly moved to 65 at end of 30 Dec 2025",NSE circular 176/2025 (NSE/FAOP/70616) dated 3 Oct 2025,no
+expiry_weekday,2000-01-01,Thursday,trade_date,,NSE circular 108/2025 (NSE/FAOP/68685) dated 23 Jun 2025: weekly was Thursday until 28 Aug 2025 end of day,no
+expiry_weekday,2025-08-29,Tuesday,trade_date,"option data: the contract after 28 Aug 2025 expires 2 Sep 2025",NSE circular 108/2025 (NSE/FAOP/68685) dated 23 Jun 2025: effective 28 Aug 2025 end of day so first trade date 29 Aug 2025,no
 stt_option_sell,2000-01-01,0.0005,trade_date,"start date of this rate not checked; it was in force before the data starts (May 2021)",NSE circular 2/2023 (NSE/FATAX/56235) dated 1 Apr 2023: 0.05% up to 31 Mar 2023,no
 stt_option_sell,2023-04-01,0.000625,trade_date,Zerodha bulletin 3 Apr 2023,NSE circular 2/2023 (NSE/FATAX/56235) dated 1 Apr 2023,yes
-stt_option_sell,2024-10-01,0.0010,trade_date,ThePrint (Budget Jul 2024),Finance (No. 2) Act 2024 -- add reference,no
-stt_option_sell,2026-04-01,0.0015,trade_date,Business Today 26 Mar 2026,Finance Act 2026 -- add reference,no
+stt_option_sell,2024-10-01,0.0010,trade_date,ThePrint (Budget Jul 2024),Finance (No. 2) Act 2024 per NSE circular 2/2024 (NSE/FATAX/63809) dated 9 Sep 2024,no
+stt_option_sell,2026-04-01,0.0015,trade_date,Business Today 26 Mar 2026,Finance Act 2026 per NSE circular 02/2026 (NSE/FATAX/73524) dated 31 Mar 2026,no
 nse_txn_option,2000-01-01,0.00053,trade_date,"in force from 1 Jan 2021 (NSE press release, Mar 2023); earlier rate not checked; first per-lakh slab",NSE circular 1/2023 (NSE/FA/56129) dated 24 Mar 2023: Rs 53 per lakh before 1 Apr 2023,no
 nse_txn_option,2023-04-01,0.0005,trade_date,first per-lakh slab,NSE circular 1/2023 (NSE/FA/56129) dated 24 Mar 2023: Rs 50 per lakh,yes
 nse_txn_option,2024-04-01,0.000495,trade_date,Zerodha bulletin 15 Mar 2024: 0.05% to 0.0495% from 1 Apr 2024,NSE circular -- add number,no
-nse_txn_option,2024-10-01,0.0003503,trade_date,Zerodha charges page history,NSE circular -- add number,no
-nse_txn_option,2026-03-01,0.0003553,trade_date,Zerodha charges page,NSE circular -- add number,no
-fo_session_close,2000-01-01,15:30,trade_date,,,no
-fo_session_close,2026-08-03,15:40,trade_date,Groww blog,NSE circular -- add number,no
-lot_size_exception,2025-01-30,25,expiry_equals,last monthly on the old lot (25),NSE circular (18 Oct 2024) -- add number,no
-lot_size_exception,2025-12-30,75,expiry_equals,last monthly on the old lot (75),NSE circular -- add number,no
+nse_txn_option,2024-10-01,0.0003503,trade_date,Zerodha bulletin 28 Sep 2024,NSE circular 5/2024 (NSE/FA/64232) dated 27 Sep 2024: Rs 35.03 per lakh each side,no
+nse_txn_option,2026-03-01,0.0003553,trade_date,Zerodha charges page,"NSE circular NSE/FA/73061 dated 27 Feb 2026: Rs 3552.99 per crore each side (was 3503 plus Rs 50 IPFT)",no
+fo_session_close,2000-01-01,15:30,trade_date,,not confirmed: NSE/FAOP/67775 (30 Apr 2025) and NSE/FAOP/74467 (29 May 2026) could not be opened,no
+fo_session_close,2026-08-03,15:40,trade_date,Groww blog,NSE/FAOP/74467 dated 29 May 2026 (could not be opened; its date and the 3 Aug 2026 go-live are cited in NSE/FAOP/75472),no
+lot_size_exception,2025-01-30,25,expiry_equals,last monthly on the old lot (25),NSE circular 128/2024 (NSE/FAOP/64625) dated 18 Oct 2024,no
+lot_size_exception,2025-12-30,75,expiry_equals,last monthly on the old lot (75),NSE circular 176/2025 (NSE/FAOP/70616) dated 3 Oct 2025,no

@@ -138,9 +138,10 @@ class TradingEngine:
     # -- rulebook: an entry not yet filled is abandoned if the trade is already gone ----------
     def check_pending_entries(self, spot: float, bar=None) -> None:
         """Stop and target are FIXED spot levels set at the signal (reference = close of the retest
-        bar). Before the option fills, cancel if spot has run `cancel_if_spot_beyond_r` x R in the
-        trade's favour (the remaining reward:risk is gone) or has touched the stop."""
-        k = self.cfg.cancel_if_spot_beyond_r
+        bar; v2: of the 5M setup bar). Before the option fills, cancel if spot has run
+        `cancel_if_spot_beyond_r` x R in the trade's favour (the remaining reward:risk is gone) or has
+        touched the stop. Replays on candles call this with the OPEN of the next 1M bar only."""
+        k, tol = self.cfg.cancel_if_spot_beyond_r, self.cfg.smc.price_tolerance
         for t in list(self.portfolio.trades.values()):
             if t.status != "pending_entry" or any(l.entry_qty for l in t.legs):
                 continue
@@ -150,9 +151,9 @@ class TradingEngine:
             ref = t.entry_spot_ref or t.intent.spot
             r = abs(ref - plan.spot_stop)
             why = None
-            if self.cfg.cancel_if_stop_touched and (spot - plan.spot_stop) * t.direction <= 0:
+            if self.cfg.cancel_if_stop_touched and (spot - plan.spot_stop) * t.direction <= tol:
                 why = "stop_touched_before_fill"
-            elif k is not None and r > 0 and (spot - ref) * t.direction >= k * r:
+            elif k is not None and r > 0 and (spot - ref) * t.direction >= k * r - tol:
                 why = f"spot_beyond_{k:g}R"
             if why:
                 self.oms.cancel_trade(t.id)
@@ -206,7 +207,8 @@ class TradingEngine:
         elif c.require_contract_master:
             return None
         else:
-            exp = trade_expiry(today, buyer, c.buyers_avoid_expiry_day, self.expiry_weekday(today), c.holidays)
+            exp = trade_expiry(today, buyer, c.buyers_avoid_expiry_day, self.expiry_weekday(today), c.holidays,
+                               weekday_on=self.expiry_weekday)
             atm = atm_strike(spot, c.strike_step)
         out = []
         for ls in intent.legs:
@@ -262,7 +264,7 @@ class TradingEngine:
         else:
             t.intent.meta.setdefault("_partials", []).append(reason)
         t.status = "pending_exit"
-        if spot_level is not None and self.broker.supports_spot_exit:
+        if spot_level is not None and self.broker.supports_spot_exit and self.broker.can_price_spot_exit():
             self.oms.exit_at_spot(t, qty, spot_level, reason)
         else:
             self.oms.submit(t, "exit", qty, urgent=urgent, reason=reason)

@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from .config import AlgoConfig
-from .instruments import atm_strike, weekly_expiry
+from .instruments import atm_strike, next_weekly_expiry, weekly_expiry
 from .pricing import business_year_frac
 from .reference import expiry_weekday_on
 
@@ -40,7 +40,7 @@ def option_candles(spot: pd.DataFrame, cfg: AlgoConfig, strikes_each_side: int =
     out = []
     for day, g in spot.groupby(spot.ts.dt.date):
         e0 = weekly_expiry(day, expiry_weekday_on(day), cfg.holidays)
-        exps = [e0] + ([weekly_expiry(day + timedelta(days=1), expiry_weekday_on(day), cfg.holidays)] if e0 == day else [])
+        exps = [e0] + ([next_weekly_expiry(e0, expiry_weekday_on, cfg.holidays)] if e0 == day else [])
         atm = atm_strike(float(g.open.iloc[0]), cfg.strike_step)
         ks = np.array([atm + i * cfg.strike_step for i in range(-strikes_each_side, strikes_each_side + 1)], float)
         ends = [t.to_pydatetime() + timedelta(minutes=1) for t in g.ts]

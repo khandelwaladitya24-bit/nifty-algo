@@ -100,6 +100,10 @@ class SMCEngine:
         out: list[Event] = []
         if b.session != self.session:
             if self.session is not None:
+                if self.cfg.strict_incomplete_bars:    # yesterday's open bar never meets today's levels
+                    for tf in sorted(self.aggs, reverse=True):
+                        for hb in self.aggs[tf].flush(b.end):
+                            out += self._on_htf_bar(hb)
                 for t in self.triggers:
                     out.append(self._tev("trigger_cancelled", t, b.start, t.ref_close, reason="session_end"))
             self.session = b.session
@@ -203,8 +207,14 @@ class SMCEngine:
             d = e.direction
             ctx = dict(setup="sweep_reclaim", level_kind=e.meta["level_kind"], level=e.price)
             # the sweep itself guarantees the body closed back across the level
-            if self._rejection(bar, d):
+            if cfg.strict_incomplete_bars and self._late(bar):
+                out.append(Event("setup_rejected_sweep_reclaim", "setup_rejected", 5, d, bar.end,
+                                 bar.close, {**ctx, "reason": "incomplete_bar"}))
+            elif self._rejection(bar, d):
                 out += self._arm(bar, "sweep_reclaim", d, e.meta["wick"], ctx)
+                if cfg.sweep_entry == "5m_close":      # rulebook v2: no 1M trigger, enter at this bar's close
+                    t = self.triggers.pop()
+                    out += self._fill(t, bar, bar.close, tod=bar.end.time(), end_inclusive=True)
             else:
                 out.append(Event("setup_rejected_sweep_reclaim", "setup_rejected", 5, d, bar.end,
                                  bar.close, {**ctx, "reason": "weak_rejection_wick"}))
@@ -231,13 +241,19 @@ class SMCEngine:
             self.retest_cands = keep
         return out
 
+    def _late(self, bar: Bar) -> bool:
+        """The bar's last minute is missing, so its close was only learned after its scheduled end."""
+        close_time = datetime.combine(bar.session, self.cfg.session_end)
+        return bar.end > min(bar.start + timedelta(minutes=bar.tf), close_time)
+
     def _rejection(self, bar: Bar, d: int) -> bool:
         """Step 4: a clear rejection wick on the side of the trade (+ optional candle colour)."""
         rng = bar.high - bar.low
         if rng <= 0:
             return False
         wick = (bar.body_low - bar.low) if d == 1 else (bar.high - bar.body_high)
-        ok = wick / rng >= self.cfg.rejection_wick_min_frac
+        need, tol = self.cfg.rejection_wick_min_frac, self.cfg.price_tolerance
+        ok = wick / rng >= need or (tol > 0 and wick >= need * rng - tol)
         if self.cfg.require_trend_colored_body:
             ok = ok and (bar.is_bull if d == 1 else bar.is_bear)
         return ok
@@ -359,15 +375,18 @@ class SMCEngine:
                                          fvg_top=f[0], fvg_bottom=f[1]))
         return out, False
 
-    def _fill(self, t: Trigger, b: Bar, fill: float, **extra) -> list[Event]:
+    def _fill(self, t: Trigger, b: Bar, fill: float, tod=None, end_inclusive: bool = False, **extra) -> list[Event]:
+        """tod: the time judged against the entry window (default: the minute's start); end_inclusive: a window
+        end equal to tod still counts (rulebook v2: the 5M setup bar closes at or before 14:30)."""
         cfg, d = self.cfg, t.direction
-        tod = b.start.time()
+        tod = tod or b.start.time()
         risk = (fill - t.stop) * d
         obstacle, okind = self._first_obstacle(d, fill)
         rr = (obstacle - fill) * d / risk if (obstacle is not None and risk > 0) else float("inf")
         target1 = obstacle if obstacle is not None else fill + d * 2 * risk
         reason = None
-        if not any(s <= tod < e and t.setup in setups for s, e, setups in cfg.entry_windows):
+        if not any((s <= tod <= e if end_inclusive else s <= tod < e) and t.setup in setups
+                   for s, e, setups in cfg.entry_windows):
             reason = "outside_window"
         elif risk > cfg.max_stop_points:
             reason = "stop_too_wide"

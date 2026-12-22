@@ -1,4 +1,4 @@
-"""Research runner for rulebook v1 -- the protocol in docs/RULEBOOK_v1.
+"""Research runner for a rulebook (default v1; --rulebook config/rulebook_v2.json for v2).
 
   python -m algo.research qa          --spot nifty_spot_1m.csv [--options OPT_DIR]
   python -m algo.research windows     --spot nifty_spot_1m.csv --options OPT_DIR   # ONCE: freezes the split
@@ -6,7 +6,7 @@
   python -m algo.research stage2      --spot ... --options OPT_DIR --window validation [--stress]
   python -m algo.research sensitivity --spot ... [--options OPT_DIR]               # 8 one-at-a-time variants
   python -m algo.research stability   --spot ... [--options OPT_DIR]               # 2-month blocks
-  python -m algo.research test        --spot ... --options OPT_DIR --confirm-single-run
+  python -m algo.research test        --rulebook config/rulebook_v2.json --spot ... --options OPT_DIR --confirm-single-run
 
   add --synthetic 1400 to any command to rehearse on a random walk (meaningless numbers).
 
@@ -15,16 +15,23 @@ Rules the runner enforces:
     open interest, FUT in the name or symbol) is refused unless --futures-proxy, which
     stamps every report "FUTURES PROXY -- not the pre-registered strategy".
   * windows come from the days actually covered by the data and are frozen in
-    config/windows_v1.json; once used, a changed file is refused.
-  * every run appends a row to research/variants.csv; the test window runs ONCE per
-    rulebook hash; the test refuses while reference data in force during the test
-    window is unverified (config/reference_data.csv), unless --accept-unverified-reference.
+    the rulebook's own file (config/windows_v1.json, windows_v2.json); once used, a changed file is refused.
+  * every run appends a row to research/variants.csv.
+  * the test window (smc_engine/locked_window.py) is closed to every command but `test`, for every rulebook. `windows`
+    refuses a split with other test dates; `windows` and `qa` may read the file, they compute no signal.
+  * the test window runs ONCE, whatever the rulebook: its lock is config/test_runs/test_<first day>_<last day>.lock.
+    Commit it: no program can notice a lock that was deleted.
+    `test` refuses (and uses nothing up) until, for this rulebook and this spot file, Gate 1 is a PASS, stage 2 has
+    run on validation with --stress, stability has run on option prices, and every reference row in force in the
+    test window is verified (config/reference_data.csv). A run that stopped before any result was saved may be
+    started again with --rerun-after-crash "reason". Rehearsals (--synthetic) list what is missing and go on.
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import glob
+import hashlib
 import itertools
 import json
 import os
@@ -34,6 +41,7 @@ from datetime import date, datetime, time, timedelta
 import numpy as np
 import pandas as pd
 
+from smc_engine import locked_window
 from smc_engine.bars import load_minute_csv
 from smc_engine.event_study import PriceGrid, _md, r_bracket
 from smc_engine.playbook import SMCEngine
@@ -42,7 +50,7 @@ from smc_engine.synthetic import random_walk_minutes
 from .contracts import ContractMaster
 from .dataqa import quality_report, write_quality_report
 from .hist_quotes import _ALIASES, HistoricalOptionQuotes, _read_any
-from .reference import unverified_in
+from .reference import reference_fingerprint, unverified_in
 from .report import trades_frame
 from .rulebook import CORE, Rulebook, file_sha
 from .run import build_engine
@@ -57,6 +65,9 @@ STRESS = {
     "stop_slip_5pts": dict(stop_slip_points=5.0),
 }
 REFERENCE_ROWS = {"optimistic_decision_fill": dict(fill_model="decision")}   # an upper bound, never a gate
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEST_LOCKS = os.path.join(_REPO, "config", "test_runs")          # in git: commit the lock (gates.test_lock)
+OLD_LOCKS = os.path.join(_REPO, "research", "locks")             # where v1's tagged code would have left one
 
 
 # ============================================================================ data
@@ -118,7 +129,7 @@ class Data:
                 v = self.raw.iloc[:, cols.index("vix")]
                 self.vix = pd.Series(pd.to_numeric(v, errors="coerce").values[:len(self.spot)])
             self.label = os.path.basename(a.spot)
-            self.spot_sha = file_sha(a.spot)
+            self.spot_sha = file_sha(a.spot) + ("-end" if a.timestamp_is_end else "")     # shifted bars: other data
             if signs:
                 self.flags.append("FUTURES PROXY -- not the pre-registered strategy (" + "; ".join(signs) + ")")
         self.options_path = a.options
@@ -138,15 +149,28 @@ class Data:
             return os.path.join(self.args.out, f"windows_synthetic_{self.args.synthetic}_{self.args.seed}.json")
         return self.rb.windows_path()
 
-    def window(self, name: str) -> pd.DataFrame:
+    def window_dates(self, name: str) -> tuple[date, date]:
+        f = self.windows_file()
         if name == "train+validation":
-            lo, hi = self.rb.window("train", self.windows_file())[0], self.rb.window("validation", self.windows_file())[1]
-        else:
-            lo, hi = self.rb.window(name, self.windows_file())
+            return self.rb.window("train", f)[0], self.rb.window("validation", f)[1]
+        return self.rb.window(name, f)
+
+    def check_real_files(self) -> None:
+        """windows.spot_file (v2 on): real data means one spot file, byte for byte."""
+        if not self.args.synthetic and "spot_file" in self.rb.raw["windows"]:
+            locked_window.check_spot_file(self.spot_sha)
+
+    def window(self, name: str) -> pd.DataFrame:
+        self.check_real_files()
+        if not self.args.synthetic:                      # an edited windows file may not move any window
+            locked_window.check_split(self.rb.frozen_windows(self.windows_file())["windows"])
+        lo, hi = self.window_dates(name)
         d = self.spot.ts.dt.date
         out = self.spot[(d >= lo) & (d <= hi)].reset_index(drop=True)
         if out.empty:
             raise SystemExit(f"no data in window {name} ({lo} to {hi})")
+        if not self.args.synthetic:                      # whatever the windows file or the rulebook says
+            locked_window.keep_out(out.ts.dt.date.unique())
         return out
 
     def quotes(self, cfg):
@@ -237,12 +261,50 @@ def log_variant(out: str, rb: Rulebook, command: str, window: str, result: dict)
                     result.get("lo"), result.get("hi")])
 
 
+def option_files_fingerprint(path: str) -> str:
+    """16 hex digits over the names and sizes of the option files (reading them all would take minutes)."""
+    root = os.path.dirname(path) if os.path.isfile(path) else path
+    files = [path] if os.path.isfile(path) else [
+        f for ext in ("csv", "parquet") for f in glob.glob(os.path.join(path, "**", "*." + ext), recursive=True)]
+    names = sorted(f"{os.path.relpath(f, root)} {os.path.getsize(f)}" for f in files)
+    return hashlib.sha256("\n".join(names).encode()).hexdigest()[:16]
+
+
+def write_status(data: Data, rb: Rulebook, out: str, name: str, window: str, **facts) -> None:
+    """A small record of what a stage's latest report covers; the `test` command reads it with read_status()."""
+    os.makedirs(out, exist_ok=True)
+    rec = dict(rulebook=rb.hash, spot_sha=data.spot_sha, window=window,
+               dates=[str(x) for x in data.window_dates(window)],
+               option_files=option_files_fingerprint(data.options_path) if data.options_path else None, **facts)
+    with open(os.path.join(out, f"{name}_{rb.hash}.json"), "w") as f:
+        json.dump(rec, f)
+
+
+def read_status(data: Data, out: str, name: str, window: str) -> dict:
+    """The stage's record if it was made with this rulebook, this spot file and these window dates, else {}."""
+    path = os.path.join(out, f"{name}_{data.rb.hash}.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path) as f:
+        rec = json.load(f)
+    want = dict(rulebook=data.rb.hash, spot_sha=data.spot_sha, window=window,
+                dates=[str(x) for x in data.window_dates(window)])
+    return rec if all(rec.get(k) == v for k, v in want.items()) else {}
+
+
+def reference_line(rb: Rulebook) -> list[str]:
+    """v2 on: the dated values are not part of the rulebook hash, so every report shows which ones it used."""
+    if "reference_data" not in rb.raw:
+        return []
+    return [f"Reference values ({rb.raw['reference_data']['file']}): fingerprint {reference_fingerprint()}.\n"]
+
+
 def n_variants_logged(out: str) -> int:
     path = os.path.join(out, "variants.csv")
     if not os.path.exists(path):
         return 1
     v = pd.read_csv(path)
-    return max(1, v.core_params.nunique())
+    return max(1, (v.version.astype(str) + "|" + v.core_params.astype(str)).nunique())
 
 
 def sample_check(rb: Rulebook, n_trades: int, n_trade_days: int, n_window_days: int, test: bool = False) -> list[str]:
@@ -263,7 +325,7 @@ def _ci(rb: Rulebook, frame: pd.DataFrame, col: str, days) -> dict:
     if not len(frame):
         return dict(mean=np.nan, lo=np.nan, hi=np.nan, n=0)
     return mean_ci(*by_day(frame["day"], frame[col], days), n_boot=st["bootstrap_resamples"],
-                   mean_block=st["mean_block_days"], alpha=st["alpha"])
+                   mean_block=st["mean_block_days"], alpha=st["alpha"], seed=st.get("bootstrap_seed", 0))
 
 
 # ============================================================================ stage 1 (spot)
@@ -302,6 +364,8 @@ def matched_random(grid: PriceGrid, feats: pd.DataFrame, sig: pd.DataFrame, rb: 
     en = rb.raw["entry"]
     s0 = grid.cfg.session_start.hour * 60 + grid.cfg.session_start.minute
     k_lo = int(en["window_start"][:2]) * 60 + int(en["window_start"][3:]) - s0
+    if en.get("mode") == "5m_close":                     # v2 can enter at the 09:30 close itself, so B1 may too
+        k_lo -= 1
     k_hi = int(en["window_end"][:2]) * 60 + int(en["window_end"][3:]) - s0 - 1
     out = np.full((len(sig), N), np.nan)
     level = []
@@ -311,6 +375,8 @@ def matched_random(grid: PriceGrid, feats: pd.DataFrame, sig: pd.DataFrame, rb: 
         cand, used = None, None
         for ks in keys:
             mask = feats.row != s.row
+            if "no_trade" in feats:                      # rulebook v2: random entries skip no-trade days too
+                mask &= ~feats.no_trade
             for k in ks:
                 mask &= feats[k] == me[k]
             if mask.sum() >= 20 or not ks:
@@ -327,7 +393,8 @@ def matched_random(grid: PriceGrid, feats: pd.DataFrame, sig: pd.DataFrame, rb: 
             if not ok.any():
                 continue
             R = r_bracket(grid.H[rows[ok]], grid.L[rows[ok]], grid.C[rows[ok]], int(k), ent[ok],
-                          ent[ok] - s.direction * s.risk, s.direction, grid.sq_idx, target_r, O=grid.O[rows[ok]])
+                          ent[ok] - s.direction * s.risk, s.direction, grid.sq_idx, target_r, O=grid.O[rows[ok]],
+                          tol=grid.cfg.price_tolerance)
             out[i, idx[ok]] = R
     return out, pd.Series(level, index=sig.index)
 
@@ -352,7 +419,7 @@ def orb_spot_trades(df: pd.DataFrame, grid: PriceGrid, target_r: float, sq_orb: 
                     risk = (C[k] - mid) * d
                     if 10 <= risk <= 45:
                         R = r_bracket(grid.H[[r]], grid.L[[r]], grid.C[[r]], k, [C[k]], [mid], d, sq_orb, target_r,
-                                      O=grid.O[[r]])[0]
+                                      O=grid.O[[r]], tol=grid.cfg.price_tolerance)[0]
                         out.append(dict(day=day, R=R))
     return out
 
@@ -378,9 +445,56 @@ def setup_only_trades(rb: Rulebook, events: list, grid: PriceGrid) -> pd.DataFra
         if (e.price - stop) * d <= 0:
             continue
         R = float(r_bracket(grid.H[[r]], grid.L[[r]], grid.C[[r]], k, [e.price], [stop], d, grid.sq_idx,
-                            target_r, O=grid.O[[r]])[0])
+                            target_r, O=grid.O[[r]], tol=grid.cfg.price_tolerance)[0])
         rows.append(dict(day=grid.sessions[r], time=e.available_at, direction=d, entry=e.price, stop=stop, R=R))
     return pd.DataFrame(rows)
+
+
+def no_trade_days(rb: Rulebook) -> frozenset:
+    """Every date the strategy may not trade: the event calendar plus NSE holidays (v2: and the extra calendar)."""
+    return rb.no_trade_days()
+
+
+def exit_minute(grid: PriceGrid, r: int, k: int, entry: float, stop: float, d: int, target_r: float) -> int:
+    """Minute index at which a spot bracket entered at the close of minute k leaves (stop, target or time stop),
+    with the same rules as r_bracket."""
+    sq = grid.sq_idx
+    if k >= sq:
+        return k
+    risk = (entry - stop) * d
+    tgt = entry + d * target_r * risk
+    H, L, tol = grid.H[r, k + 1:sq + 1], grid.L[r, k + 1:sq + 1], grid.cfg.price_tolerance
+    hit_s = (L <= stop + tol) if d == 1 else (H >= stop - tol)
+    hit_t = (H >= tgt - tol) if d == 1 else (L <= tgt + tol)
+    first = [int(np.argmax(h)) for h in (hit_s, hit_t) if h.any()]
+    return k + 1 + min(first) if first else sq
+
+
+def one_position(sig: pd.DataFrame, grid: PriceGrid, target_r: float) -> pd.DataFrame:
+    """Rulebook v2: one open position at a time. A setup while a trade is open is skipped; several levels swept
+    by one bar give one trade (the first level registered); a bar with setups in both directions gives none."""
+    if sig.empty:
+        return sig
+    sig = sig.sort_values(["row", "k"], kind="stable")
+    both = sig.groupby(["row", "k"]).direction.transform("nunique") > 1
+    sig = sig[~both]
+    keep, busy = [], {}
+    for i, t in sig.iterrows():
+        if t.row in busy and t.k <= busy[t.row]:    # the exit minute itself still counts as open
+            continue
+        keep.append(i)
+        busy[t.row] = exit_minute(grid, int(t.row), int(t.k), t.entry, t.stop, int(t.direction), target_r)
+    return sig.loc[keep].reset_index(drop=True)
+
+
+def stage1_filters(sig: pd.DataFrame, st1: dict, nt: frozenset, grid: PriceGrid, target_r: float) -> pd.DataFrame:
+    """What the rulebook's `stage1` block asks for (v1 has none: the series is left as it is)."""
+    sig = sig.reset_index(drop=True)
+    if nt and len(sig):
+        sig = sig[~sig.day.isin(nt)].reset_index(drop=True)
+    if st1.get("one_position_at_a_time") and len(sig):
+        sig = one_position(sig, grid, target_r)
+    return sig
 
 
 def spot_signals(rb: Rulebook, df: pd.DataFrame, grid: PriceGrid, events: list | None = None) -> pd.DataFrame:
@@ -397,12 +511,16 @@ def spot_signals(rb: Rulebook, df: pd.DataFrame, grid: PriceGrid, events: list |
         r, k = loc
         d, m = e.direction, e.meta
         R = float(r_bracket(grid.H[[r]], grid.L[[r]], grid.C[[r]], k, [m["entry"]], [m["stop"]], d, grid.sq_idx,
-                            target_r, O=grid.O[[r]])[0])
+                            target_r, O=grid.O[[r]], tol=grid.cfg.price_tolerance)[0])
         b2 = float(r_bracket(grid.H[[r]], grid.L[[r]], grid.C[[r]], k, [m["entry"]], [m["entry"] + d * m["risk"]], -d,
-                             grid.sq_idx, target_r, O=grid.O[[r]])[0])
+                             grid.sq_idx, target_r, O=grid.O[[r]], tol=grid.cfg.price_tolerance)[0])
         rows.append(dict(day=grid.sessions[r], row=r, k=k, time=e.available_at, direction=d,
                          level_kind=m.get("level_kind"), entry=m["entry"], stop=m["stop"], risk=m["risk"], R=R, B2=b2))
     return pd.DataFrame(rows)
+
+
+LEVEL_GROUPS = {"PDH": "previous-day high/low", "PDL": "previous-day high/low", "EQH": "15M equal highs/lows",
+                "EQL": "15M equal highs/lows", "RN": "round numbers"}
 
 
 def stage1(data: Data, out: str, window: str = "train+validation", rb: Rulebook | None = None,
@@ -414,10 +532,16 @@ def stage1(data: Data, out: str, window: str = "train+validation", rb: Rulebook 
     smc = rb.smc_config()
     grid = PriceGrid(df, replace(smc, square_off=tstop))
     grid_orb = PriceGrid(df, replace(smc, square_off=time(14, 30)))
+    st1 = rb.raw.get("stage1", {})
+    nt = no_trade_days(rb) if st1.get("apply_no_trade_calendar") else frozenset()
     events = SMCEngine(smc).run(df)
-    sig = spot_signals(rb, df, grid, events).dropna(subset=["R"]).reset_index(drop=True)
-    b3 = setup_only_trades(rb, events, grid)
-    b3 = b3.dropna(subset=["R"]) if len(b3) else b3
+    sig = stage1_filters(spot_signals(rb, df, grid, events).dropna(subset=["R"]), st1, nt, grid, target_r)
+    if st1.get("b3") == "v2_with_1m_trigger":           # rulebook v2: does v1's 1M confirmation help here?
+        ev3 = SMCEngine(replace(smc, sweep_entry="1m_retest")).run(df)
+        b3 = stage1_filters(spot_signals(rb, df, grid, ev3).dropna(subset=["R"]), st1, nt, grid, target_r)
+    else:
+        b3 = setup_only_trades(rb, events, grid)
+        b3 = b3.dropna(subset=["R"]) if len(b3) else b3
     days = grid.sessions
     res = dict(signals=len(sig), sessions=len(days), trade_days=int(sig.day.nunique()) if len(sig) else 0)
     if len(sig):
@@ -427,7 +551,10 @@ def stage1(data: Data, out: str, window: str = "train+validation", rb: Rulebook 
             d = df.ts.dt.date
             cm = ContractMaster.from_rules(d.min(), d.max(), cfg.holidays)
         feats = day_features(grid, cm, data.vix, df)
-        Rr, level = matched_random(grid, feats, sig, rb, target_r, seed=data.args.seed)
+        if nt:
+            feats["no_trade"] = feats.day.isin(nt)
+        seed = data.args.seed if data.args.synthetic else rb.raw["statistics"].get("benchmark_seed", data.args.seed)
+        Rr, level = matched_random(grid, feats, sig, rb, target_r, seed=seed)      # a frozen seed cannot be shopped for
         sig["B1"] = np.nanmean(Rr, axis=1)
         sig["B1_match"] = level.values
         sig["diff"] = sig.R - sig.B1
@@ -439,12 +566,18 @@ def stage1(data: Data, out: str, window: str = "train+validation", rb: Rulebook 
     else:
         res["p_vs_random"] = np.nan
     orb = pd.DataFrame(orb_spot_trades(df, grid_orb, target_r, grid_orb.sq_idx))
+    if nt and len(orb):
+        orb = orb[~orb.day.isin(nt)].reset_index(drop=True)
     res.update(R=_ci(rb, sig, "R", days), B1=_ci(rb, sig, "B1", days) if len(sig) else _ci(rb, sig, "R", days),
                B2=_ci(rb, sig, "B2", days) if len(sig) else _ci(rb, sig, "R", days),
                diff=_ci(rb, sig, "diff", days) if len(sig) else _ci(rb, sig, "R", days),
                B3_setup_only=_ci(rb, b3, "R", days) if len(b3) else dict(mean=np.nan, lo=np.nan, hi=np.nan, n=0),
                B4_orb=_ci(rb, orb, "R", days) if len(orb) else dict(mean=np.nan, lo=np.nan, hi=np.nan, n=0))
     res["p_2R_first"] = float((sig.R == target_r).mean()) if len(sig) else np.nan
+    if st1.get("report_by_level") and len(sig):
+        grp = sig.level_kind.map(LEVEL_GROUPS)
+        res["by_level"] = {k: _ci(rb, sig[grp == k], "R", days) for k in LEVEL_GROUPS.values() if (grp == k).any()}
+    res["no_trade_days_applied"] = len(nt)
     short = sample_check(rb, res["signals"], res["trade_days"], len(days))
     g = rb.raw["gates"]
     passed = bool(len(sig) and res["diff"]["lo"] > 0 and res["p_vs_random"] <= g["gate1_max_p_vs_random"])
@@ -453,6 +586,7 @@ def stage1(data: Data, out: str, window: str = "train+validation", rb: Rulebook 
     res["gate1_pass"] = res["gate1"] == "PASS"
     if write:
         write_stage1(data, out, rb, window, days, sig, res, target_r, tstop)
+        write_status(data, rb, out, "stage1", window, gate1=res["gate1"])
         log_variant(out, rb, "stage1", window, res["diff"])
     return res
 
@@ -460,31 +594,50 @@ def stage1(data: Data, out: str, window: str = "train+validation", rb: Rulebook 
 def write_stage1(data, out, rb, window, days, sig, res, target_r, tstop) -> None:
     os.makedirs(out, exist_ok=True)
     sig.to_csv(os.path.join(out, "stage1_signals.csv"), index=False)
+    st1 = rb.raw.get("stage1", {})
+    v2_b3 = st1.get("b3") == "v2_with_1m_trigger"
+    b3_label = "B3 same levels with v1's 1M trigger" if v2_b3 else "B3 sweep-reclaim alone (5M close entry)"
+    entry_txt = ("Entry = close of the 5M setup bar" if rb.raw["entry"].get("mode") == "5m_close"
+                 else "Entry = close of the retest bar")
+    ci_pct = f"{(1 - rb.raw['statistics']['alpha']) * 100:g}%"
     table = pd.DataFrame([dict(series=k, n=v["n"], mean_R=v["mean"], ci_lo=v["lo"], ci_hi=v["hi"])
                           for k, v in (("sweep_reclaim", res["R"]), ("B1 matched random (mean of 1,000 draws)", res["B1"]),
                                        ("B2 opposite side", res["B2"]),
-                                       ("B3 sweep-reclaim alone (5M close entry)", res["B3_setup_only"]),
+                                       (b3_label, res["B3_setup_only"]),
                                        ("B4 ORB (reported only)", res["B4_orb"]),
                                        ("difference vs B1", res["diff"]))])
     verdict = {"PASS": "PASS -> go to stage 2 (option prices)",
-               "FAIL": "FAIL -> do not buy option data; stop, or write v2 with a new holdout"}.get(
+               "FAIL": "FAIL -> do not buy option data; stop, or pre-register a new version"}.get(
         res["gate1"], res["gate1"] + " -> no verdict; more data (or the forward paper period) is needed")
     L = [f"# Stage 1 (spot) -- {rb.version} [{rb.hash}]\n",
          f"Data: {data.header}; window {window}: {days[0]} to {days[-1]}, {len(days)} sessions, "
          f"{res['signals']} signals on {res['trade_days']} days ({res['signals'] / max(len(days), 1) * 21:.1f} a month).\n",
-         f"Entry = close of the retest bar. Spot R with a {target_r}R target, the rulebook stop and a "
+         *reference_line(rb),
+         f"{entry_txt}. Spot R with a {target_r}R target, the rulebook stop and a "
          f"{tstop.strftime('%H:%M')} time stop; stop first when both fall in one minute; a minute that opens "
-         "through the stop exits at its open. 95% stationary-bootstrap intervals by day.\n",
+         f"through the stop exits at its open. {ci_pct} stationary-bootstrap intervals by day.\n"
+         + (f"No-trade calendar applied ({res.get('no_trade_days_applied', 0)} dates), to the strategy and every "
+            "benchmark. " if res.get("no_trade_days_applied") else "")
+         + ("One position at a time; several levels swept by one bar = one trade; a bar with setups both ways = "
+            "no trade.\n" if st1.get("one_position_at_a_time") else ""),
          _md(table, "{:.3f}"),
          f"\nB1: {rb.raw['benchmarks']['random_replications']} replications, each signal matched on direction, "
          f"time of day +-{rb.raw['benchmarks']['match_minutes']} min, gap day, DTE bucket and VIX tercile "
          f"(levels used: {res.get('match_levels', {})}). Replication means: {res.get('B1_rep_mean', np.nan):.3f} "
          f"(95% of replications between {res.get('B1_rep_p2_5', np.nan):.3f} and {res.get('B1_rep_p97_5', np.nan):.3f}); "
          f"p-value of the strategy's mean against them: {res['p_vs_random']:.4f}.\n",
-         f"B3 enters every sweep-reclaim setup at its 5M close with the same stop, target and time stop, with no 1M "
-         f"CHOCH, FVG or retest ({res['B3_setup_only']['n']} trades). If the full rule is no better than B3, the 1M "
-         "confirmation is not adding value. B3 and B4 are reported, not gates.\n",
+         (f"B3 takes the same levels and window but waits for v1's 1M CHOCH, FVG and retest "
+          f"({res['B3_setup_only']['n']} trades): it shows whether that confirmation helps. B3 and B4 are reported, "
+          "not gates.\n" if v2_b3 else
+          f"B3 enters every sweep-reclaim setup at its 5M close with the same stop, target and time stop, with no 1M "
+          f"CHOCH, FVG or retest ({res['B3_setup_only']['n']} trades). If the full rule is no better than B3, the 1M "
+          "confirmation is not adding value. B3 and B4 are reported, not gates.\n"),
          f"P(target before stop): {res['p_2R_first']:.3f}\n"]
+    if res.get("by_level"):
+        bl = pd.DataFrame([dict(level=k, n=v["n"], mean_R=v["mean"], ci_lo=v["lo"], ci_hi=v["hi"])
+                           for k, v in res["by_level"].items()])
+        L += ["By level (reported only; a bar that sweeps several levels counts under the first registered):\n",
+              _md(bl, "{:.3f}")]
     if res["sample_short"]:
         L.append("**Sample size:** " + "; ".join(res["sample_short"]) + ".\n")
     L.append(f"## Gate 1: {verdict}\n")
@@ -496,7 +649,7 @@ def write_stage1(data, out, rb, window, days, sig, res, target_r, tstop) -> None
 def run_options(data: Data, rb: Rulebook, df: pd.DataFrame, account: str = "research", **overrides):
     cfg = rb.algo_config(account, **overrides)
     quotes = data.quotes(cfg)
-    eng = build_engine(cfg, ["sweep_reclaim_v1"], quotes=quotes, rulebook=rb, contracts=data.contracts(cfg, df))
+    eng = build_engine(cfg, [rb.raw["strategy"]], quotes=quotes, rulebook=rb, contracts=data.contracts(cfg, df))
     vix = None
     if data.vix is not None:
         vix = pd.Series(dict(zip(data.spot.ts, data.vix))).reindex(df.ts).reset_index(drop=True)
@@ -533,7 +686,9 @@ def summarize(tr: pd.DataFrame, eng, days: list, rb: Rulebook) -> dict:
         res.update(R=dict(mean=np.nan, lo=np.nan, hi=np.nan, n=0))
         return res
     s, c = by_day(done.session, done.R, days)
-    res["R"] = mean_ci(s, c, n_boot=st["bootstrap_resamples"], mean_block=st["mean_block_days"], alpha=st["alpha"])
+    seed = st.get("bootstrap_seed", 0)
+    res["R"] = mean_ci(s, c, n_boot=st["bootstrap_resamples"], mean_block=st["mean_block_days"], alpha=st["alpha"],
+                       seed=seed)
     pnl = pd.Series(0.0, index=pd.Index(days))
     for d, v in zip(done.session, done.net):
         pnl[d] += v
@@ -570,7 +725,7 @@ def summarize(tr: pd.DataFrame, eng, days: list, rb: Rulebook) -> dict:
                                    pd.to_numeric(done.spot_ref, errors="coerce")) * done.direction).mean()),
     )
     res["drawdown_mc"] = drawdown_mc(pnl.values, n_boot=min(st["bootstrap_resamples"], 5000),
-                                     mean_block=st["mean_block_days"])
+                                     mean_block=st["mean_block_days"], seed=seed)
     return res
 
 
@@ -604,6 +759,8 @@ def stage2(data: Data, out: str, window: str, stress: bool = False, rb: Rulebook
         res["stress"] = run_stress(data, rb, df, days, tr)
     res["sample_short"] = sample_check(rb, res["trades"], res["trade_days"], len(days))
     write_stage2(out, f"{tag}_{window}", rb, data, window, days, res, tr)
+    write_status(data, rb, out, f"{tag}_{window}", window, stress=sorted(set(res.get("stress", {})) & set(STRESS)),
+                 prices="option data" if data.options_path else "modelled")
     log_variant(out, rb, tag, window, res["R"])
     return res
 
@@ -634,10 +791,11 @@ def write_stage2(out: str, name: str, rb: Rulebook, data: Data, window: str, day
     L = [f"# {name} -- {rb.version} [{rb.hash}]\n",
          f"Data: {data.header}; window {window}: {days[0]} to {days[-1]}, {len(days)} sessions.\n",
          f"Contracts: {data.contract_label()}. Execution: {res.get('execution', '')}.\n",
+         *reference_line(rb),
          f"Account: research, Rs {cap:,.0f} hypothetical, every signal 1 lot. R = net Rs / planned loss "
          "(full revaluation at the stop). The paper budget (0.25% a trade, 0.5% a day) is recorded per trade.\n",
          f"**Primary metric -- mean net R per trade: {R['mean']:.3f}** "
-         f"(95% interval {R['lo']:.3f} to {R['hi']:.3f}, n = {R['n']}, stationary bootstrap by day).\n"]
+         f"({rb.ci_pct} interval {R['lo']:.3f} to {R['hi']:.3f}, n = {R['n']}, stationary bootstrap by day).\n"]
     if res.get("sample_short"):
         L.append("**Sample size:** " + "; ".join(res["sample_short"]) + " -- any verdict is INCONCLUSIVE.\n")
     L += ["## Account\n", _md(acct), "## Missed entries\n",
@@ -664,7 +822,8 @@ def sensitivity(data: Data, out: str) -> dict:
     rows = []
     for v in variants:
         s1 = stage1(data, out, rb=v, write=False)
-        row = dict(params=json.dumps({k: x for k, x in v.core_values().items() if x != rb.core_values()[k]}) or "v1",
+        moved = {k: x for k, x in v.core_values().items() if x != rb.core_values()[k]}
+        row = dict(params=json.dumps(moved) if moved else f"{rb.short} (base)",
                    signals=s1["signals"], spot_R=s1["R"]["mean"], spot_vs_random=s1["diff"]["mean"])
         log_variant(out, v, "sensitivity_spot", "train+validation", s1["diff"])
         if data.options_path or data.args.synthetic:
@@ -680,8 +839,9 @@ def sensitivity(data: Data, out: str) -> dict:
     f.to_csv(os.path.join(out, "sensitivity.csv"), index=False)
     n = n_variants_logged(out)
     L = [f"# Sensitivity -- {rb.version} [{rb.hash}]\n", f"Data: {data.header}; train + validation only.\n",
-         "Each parameter moved alone to its pre-registered neighbours; the others stay at v1. This shows how "
-         "fragile v1 is. It is NOT used to pick parameters: v1 stays v1.\n", _md(f, "{:.3f}"),
+         *reference_line(rb),
+         f"Each parameter moved alone to its pre-registered neighbours; the others stay at {rb.short}. This shows how "
+         f"fragile {rb.short} is. It is NOT used to pick parameters: {rb.short} stays {rb.short}.\n", _md(f, "{:.3f}"),
          f"\nDistinct parameter sets in the variants log: {n}. Bonferroni-adjusted alpha for any claim about "
          f"one of them: {bonferroni_alpha(rb.raw['statistics']['alpha'], n):.4f}.\n"]
     with open(os.path.join(out, "sensitivity_report.md"), "w") as fh:
@@ -704,7 +864,7 @@ def blocks(lo: date, hi: date, months: int) -> list[tuple[date, date]]:
 
 
 def stability(data: Data, out: str) -> dict:
-    """The frozen v1 over consecutive 2-month blocks of train + validation (nothing is re-fitted)."""
+    """The frozen rulebook over consecutive 2-month blocks of train + validation (nothing is re-fitted)."""
     rb = data.rb
     df = data.window("train+validation")
     if data.options_path or data.args.synthetic:
@@ -716,7 +876,9 @@ def stability(data: Data, out: str) -> dict:
     else:
         tstop = rb.strategy_kwargs()["time_exit"]
         grid = PriceGrid(df, replace(rb.smc_config(), square_off=tstop))
-        s = spot_signals(rb, df, grid)
+        st1 = rb.raw.get("stage1", {})                      # the same trades as Stage 1 (v1 has no block: unchanged)
+        nt = no_trade_days(rb) if st1.get("apply_no_trade_calendar") else frozenset()
+        s = stage1_filters(spot_signals(rb, df, grid), st1, nt, grid, rb.strategy_kwargs()["target_r"])
         frame = pd.DataFrame(dict(day=s.day, R=s.R, net=np.nan)) if len(s) else pd.DataFrame(columns=["day", "R", "net"])
         metric = "mean spot R"
     d = df.ts.dt.date
@@ -730,10 +892,9 @@ def stability(data: Data, out: str) -> dict:
     res = dict(blocks=int(valid.sum()), positive_share=pos, rulebook=rb.hash, metric=metric)
     os.makedirs(out, exist_ok=True)
     f.to_csv(os.path.join(out, "stability_blocks.csv"), index=False)
-    with open(os.path.join(out, f"stability_{rb.hash}.json"), "w") as fh:
-        json.dump(res, fh)
-    L = [f"# Stability -- {rb.version} [{rb.hash}]\n", f"Data: {data.header}.\n",
-         f"Frozen v1 over {rb.raw['stability_blocks_months']}-month blocks of train + validation ({metric}); "
+    write_status(data, rb, out, "stability", "train+validation", metric=metric, blocks=res["blocks"], positive_share=pos)
+    L = [f"# Stability -- {rb.version} [{rb.hash}]\n", f"Data: {data.header}.\n", *reference_line(rb),
+         f"Frozen {rb.short} over {rb.raw['stability_blocks_months']}-month blocks of train + validation ({metric}); "
          f"{pos:.0%} of {int(valid.sum())} blocks with trades are positive.\n", _md(f, "{:.3f}")]
     with open(os.path.join(out, "stability_report.md"), "w") as fh:
         fh.write("\n".join(L))
@@ -752,64 +913,166 @@ def classify(rb: Rulebook, R: dict, stress: dict, blocks_pos, best_month_share,
     if not (stress.get("spread_x2", -1) > 0):
         return "FAIL", ["mean net R turns non-positive with spreads doubled"]
     if not (R["lo"] > 0):
-        why.append("the 95% interval includes zero")
+        why.append(f"the {rb.ci_pct} interval includes zero")
     if (R["hi"] - R["lo"]) / 2 > g["gate2_max_ci_half_width_r"]:
         why.append(f"interval half-width above {g['gate2_max_ci_half_width_r']}R")
     if blocks_pos is None:
         why.append("stability not run for this rulebook hash")
-    elif blocks_pos < g["gate2_min_positive_blocks"]:
+    elif not (blocks_pos >= g["gate2_min_positive_blocks"]):      # also when no block had a trade
         why.append(f"only {blocks_pos:.0%} of stability blocks positive")
     for s in g["gate2_must_pass_stress"]:
         if not (stress.get(s, -1) > 0):
             why.append(f"stress test {s} not positive")
-    if best_month_share == best_month_share and best_month_share > g["gate2_max_month_share"]:
+    if best_month_share != best_month_share:             # net P&L <= 0 although mean net R > 0: no share exists
+        why.append("total net P&L is not above zero")
+    elif best_month_share > g["gate2_max_month_share"]:
         why.append(f"best month carries {best_month_share:.0%} of the P&L")
     return ("INCONCLUSIVE", why) if why else ("PROMISING FOR PAPER", ["all gate-2 conditions met"])
 
 
-def run_test_window(data: Data, out: str, confirm: bool, accept_unverified: bool = False) -> dict:
+def check_test_arguments(a) -> None:
+    """Options that would let a real test run around a frozen rule are refused, before any data is read."""
+    if a.synthetic:
+        return
+    bad = []
+    if getattr(a, "accept_unverified_reference", False):
+        bad.append("--accept-unverified-reference: every reference row in force in the test window must be verified")
+    if a.windows:
+        bad.append("--windows: the test uses the rulebook's own frozen windows file")
+    if a.futures_proxy:
+        bad.append("--futures-proxy: the signal series is the spot index")
+    if not a.options:
+        bad.append("no --options: the test needs real option prices")
+    if bad:
+        raise SystemExit("refusing, the test window has not been used:\n  - " + "\n  - ".join(bad))
+
+
+def missing_preconditions(data: Data, out: str) -> list[str]:
+    """gates.test_preconditions: what must exist, for this rulebook hash and this spot file, before the test may run."""
+    missing = []
+    if read_status(data, out, "stage1", "train+validation").get("gate1") != "PASS":
+        missing.append("Gate 1 has not been passed (stage1 on train+validation)")
+    s2 = read_status(data, out, "stage2_validation", "validation")
+    if not set(STRESS) <= set(s2.get("stress", [])):
+        missing.append("stage 2 has not been run on the validation window with its stress tests (--stress)")
+    elif not data.args.synthetic and s2.get("prices") != "option data":
+        missing.append("stage 2 on validation used modelled option prices, not --options")
+    st = read_status(data, out, "stability", "train+validation")
+    if "options" not in st.get("metric", ""):
+        missing.append("stability has not been run on option prices")
+    if not data.args.synthetic and data.options_path:       # a wrong folder may not use up the one run
+        now = option_files_fingerprint(data.options_path)
+        for name, rec in (("stage 2 on validation", s2), ("stability", st)):
+            if rec and rec.get("option_files") != now:
+                missing.append(f"{name} used other option files than this --options")
+    for r in unverified_in(*data.window_dates("test")):
+        missing.append(f"reference row not verified: {r.item} from {r.effective_from} = {r.value} "
+                       f"({r.official_document or 'no document'})")
+    return missing
+
+
+def find_test_lock(data: Data, out: str, lo: date, hi: date, rerun_reason: str | None) -> tuple[str, dict | None]:
+    """gates.test_single_run, gates.test_lock. One lock per test window: not per rulebook, nor (real data) per --out folder.
+    Returns the lock's path, and its record when a run that stopped without a result may be started again."""
+    rb, folder = data.rb, os.path.join(out, "locks") if data.args.synthetic else TEST_LOCKS
+    path, rec = os.path.join(folder, f"test_{lo}_{hi}.lock"), None
+    old = [] if data.args.synthetic else glob.glob(os.path.join(OLD_LOCKS, "test_*.lock"))
+    for f in sorted(glob.glob(os.path.join(folder, "test_*.lock"))) + sorted(old):
+        span = os.path.basename(f)[len("test_"):-len(".lock")].split("_")
+        if len(span) == 2 and (span[1] < str(lo) or span[0] > str(hi)):
+            continue                                                # a window with no day in common
+        try:
+            with open(f) as fh:
+                rec = json.load(fh)
+        except ValueError:
+            rec = {}
+        left = [x for d in {*rec.get("out", []), os.path.abspath(out)} for x in glob.glob(os.path.join(d, "TEST_*"))]
+        if f != path or not rec.get("started") or rec.get("finished") or left:
+            raise SystemExit(f"the test window was already run ({f}: rulebook {rec.get('rulebook', 'unknown')}, started "
+                             f"{rec.get('started', 'unknown')}). It is used up, whatever the rulebook version or folder; "
+                             "a new version needs a new holdout.")
+        if (rec["rulebook"], rec["spot_sha"]) != (rb.hash, data.spot_sha):
+            raise SystemExit(f"a test run of rulebook {rec['rulebook']} on spot file {rec['spot_sha']} was started and did "
+                             f"not finish ({f}). Only that rulebook and that file may be started again.")
+        if data.options_path and rec.get("option_files") != option_files_fingerprint(data.options_path):
+            raise SystemExit(f"the test run that did not finish ({f}) used other option files ({rec.get('options')}). Only the "
+                             "same files may be used again.")
+        if not (rerun_reason or "").strip():
+            raise SystemExit(f"a test run was started at {rec['started']} and did not finish ({f}). No result was saved. "
+                             'Start it again with --rerun-after-crash "what happened"; the report will show the reason.')
+    if rec is None and rerun_reason is not None:
+        raise SystemExit("--rerun-after-crash: no unfinished test run is on record for this window")
+    return path, rec
+
+
+def _save_lock(path: str, rec: dict) -> None:
+    with open(path + ".tmp", "w") as f:
+        json.dump(rec, f, indent=1)
+    os.replace(path + ".tmp", path)
+
+
+def run_test_window(data: Data, out: str, confirm: bool, rerun_reason: str | None = None) -> dict:
     rb = data.rb
-    lo, hi = rb.window("test", data.windows_file())
-    bad = unverified_in(lo, hi)
-    if bad and not accept_unverified:
-        raise SystemExit("reference data in force during the test window is not verified against official documents:\n  - " +
-                         "\n  - ".join(f"{r.item} from {r.effective_from} = {r.value} ({r.official_document or 'no document'})"
-                                       for r in bad) +
-                         "\nCheck each against the NSE circular / Finance Act / a contract note, set verified=yes in "
-                         "config/reference_data.csv, or rerun with --accept-unverified-reference (stamped on the report).")
-    lock_dir = os.path.join(out, "locks")
-    lock = os.path.join(lock_dir, f"test_{rb.hash}.lock")
-    if os.path.exists(lock):
-        raise SystemExit(f"the test window was already run for rulebook {rb.hash} ({open(lock).read().strip()}). "
-                         "Any change needs a new rulebook version and a new holdout.")
+    check_test_arguments(data.args)
+    lo, hi = data.window_dates("test")
+    if not data.args.synthetic:                             # an edited windows file may not move the window
+        locked_window.check_split(rb.frozen_windows(data.windows_file())["windows"])
+        if "spot_file" in rb.raw["windows"]:
+            locked_window.check_spot_file(data.spot_sha)
+    lock, rec = find_test_lock(data, out, lo, hi, rerun_reason)
     if not confirm:
-        raise SystemExit("refusing: add --confirm-single-run. This uses up the untouched test window for this rulebook.")
-    st_path = os.path.join(out, f"stability_{rb.hash}.json")
-    blocks_pos = json.load(open(st_path))["positive_share"] if os.path.exists(st_path) else None
-    os.makedirs(lock_dir, exist_ok=True)
-    with open(lock, "w") as f:
-        f.write(f"run at {datetime.now().isoformat(timespec='seconds')}")
-    if bad:                                   # stamp it in the header of every report from this run
-        data.flags.append(f"RUN WITH {len(bad)} UNVERIFIED REFERENCE ROWS (--accept-unverified-reference)")
+        raise SystemExit("refusing: add --confirm-single-run. This uses up the untouched test window, for every rulebook.")
+    missing = missing_preconditions(data, out)
+    if missing and not data.args.synthetic:                 # checked before the lock, so a refusal costs nothing
+        raise SystemExit("refusing, the test window has not been used:\n  - " + "\n  - ".join(missing))
     d = data.spot.ts.dt.date
-    emb = timedelta(days=data.rb.frozen_windows(data.windows_file())["embargo_days"])
+    emb = timedelta(days=rb.raw["windows"]["embargo_days"])
     df = data.spot[(d >= lo + emb) & (d <= hi)].reset_index(drop=True)
     days = sorted(df.ts.dt.date.unique())
+    if df.empty:
+        raise SystemExit(f"refusing, the test window has not been used: the spot data has no day from {lo + emb} to {hi}")
+    extra = []
+    if data.args.synthetic:
+        data.flags.append("REHEARSAL")
+        note = ["REHEARSAL on synthetic data, not a result. "
+                + ("A real test would have been refused:" if missing else "Every condition for a real test is met here.")
+                ] + [f"- {m}" for m in missing]
+        print("\n".join(note))
+        extra += ["## Rehearsal\n"] + note + [""]
+
+    now = lambda: datetime.now().isoformat(timespec="seconds")
+    if rec is None:
+        rec = dict(window=[str(lo), str(hi)], rulebook=rb.hash, version=rb.version, spot_sha=data.spot_sha,
+                   options=data.options_path, out=[os.path.abspath(out)], started=now(), finished=None, reruns=[],
+                   option_files=option_files_fingerprint(data.options_path) if data.options_path else None)
+        os.makedirs(os.path.dirname(lock), exist_ok=True)
+        with open(lock, "x") as f:                          # "x": two runs cannot both take the window
+            json.dump(rec, f, indent=1)
+    else:
+        rec["reruns"].append(dict(at=now(), reason=rerun_reason.strip()))
+        rec["out"] = sorted({*rec["out"], os.path.abspath(out)})
+        _save_lock(lock, rec)
+    if rec["reruns"]:
+        extra += ["## Started again\n", f"First started {rec['started']}; stopped before any result was printed or saved."
+                  ] + [f"- started again {r['at']}: {r['reason']}" for r in rec["reruns"]] + [""]
+
+    # nothing about the result is printed or saved until every run below is complete
     eng, tr = run_options(data, rb, df)
     res = summarize(tr, eng, days, rb)
     res["execution"] = execution_label(data, eng.cfg.fill_model)
     res["stress"] = run_stress(data, rb, df, days, tr)
     res["sample_short"] = sample_check(rb, res["trades"], res["trade_days"], len(days), test=True)
+    blocks_pos = read_status(data, out, "stability", "train+validation").get("positive_share")
     verdict, why = classify(rb, res["R"], res["stress"], blocks_pos, res.get("best_month_share", np.nan),
                             res["sample_short"])
     res["verdict"], res["why"] = verdict, why
-    extra = [f"## Scorecard: **{verdict}**\n"] + [f"- {w}" for w in why]
-    if bad:
-        extra.append(f"\n**Run with {len(bad)} unverified reference rows** (--accept-unverified-reference).")
-    extra.append("\nThis verdict is final for this rulebook hash. PROMISING FOR PAPER allows forward paper trading "
+    extra += [f"## Scorecard: **{verdict}**\n"] + [f"- {w}" for w in why]
+    extra.append("\nThis verdict is final for this test window. PROMISING FOR PAPER allows forward paper trading "
                  "only. Live trading is disabled in this rulebook.")
     write_stage2(out, "TEST", rb, data, "test", days, res, tr, extra)
     log_variant(out, rb, "TEST", "test", res["R"])
+    rec["finished"] = now()
+    _save_lock(lock, rec)
     return res
 
 
@@ -818,8 +1081,8 @@ def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["qa", "windows", "stage1", "stage2", "sensitivity", "stability",
                                        "walkforward", "test"])
-    p.add_argument("--rulebook", default="config/rulebook_v1.json")
-    p.add_argument("--windows", help="frozen windows file (default: the rulebook's)")
+    p.add_argument("--rulebook", help="default config/rulebook_v1.json; `test` has no default")
+    p.add_argument("--windows", help="frozen windows file (default: the rulebook's; refused for a real `test`)")
     p.add_argument("--spot", help="NIFTY 50 SPOT index 1-minute CSV")
     p.add_argument("--options", help="option candles: file, or directory with one file per expiry")
     p.add_argument("--contracts", help="contract master: NSE bhavcopy file/dir, or the simple CSV")
@@ -831,14 +1094,26 @@ def main(argv=None) -> None:
     p.add_argument("--window", default="validation", choices=["train", "validation", "train+validation"])
     p.add_argument("--stress", action="store_true")
     p.add_argument("--confirm-single-run", action="store_true")
-    p.add_argument("--accept-unverified-reference", action="store_true")
+    p.add_argument("--accept-unverified-reference", action="store_true",
+                   help="no longer accepted: verify the rows in config/reference_data.csv instead")
+    p.add_argument("--rerun-after-crash", metavar="REASON",
+                   help="`test` only: start a run again that stopped before any result was saved")
     p.add_argument("--out", default="research")
     a = p.parse_args(argv)
     if a.synthetic and a.out == "research":                      # rehearsals never touch the real log
         a.out = os.path.join("research", "rehearsal")
     if not a.spot and not a.synthetic:
         raise SystemExit("give --spot FILE or --synthetic N")
-    rb = Rulebook.load(a.rulebook)
+    if a.command == "test" and not a.rulebook:
+        raise SystemExit("name the rulebook for the locked test: --rulebook config/rulebook_v2.json")
+    if a.command == "test":
+        check_test_arguments(a)
+    elif a.rerun_after_crash:
+        raise SystemExit("--rerun-after-crash belongs to the `test` command")
+    rb = Rulebook.load(a.rulebook or "config/rulebook_v1.json")
+    rb.no_trade_days()                                          # v2: a missing or edited calendar stops every stage here
+    if not a.synthetic:
+        rb.refuse_contract_file(a.contracts)
     data = Data(a, rb)
     print(f"rulebook {rb.version} [{rb.hash}] | {data.header}")
     if a.command == "qa":
@@ -862,10 +1137,13 @@ def main(argv=None) -> None:
         path = data.windows_file()
         if os.path.exists(path):
             raise SystemExit(f"{path} already exists. The split is frozen; delete it only before any stage has run.")
+        data.check_real_files()
         od = option_days(a.options) if a.options else None
         if od is None and not a.synthetic:
             print("warning: no --options given; windows use spot days only")
         w = compute_windows(data.spot, od, rb)
+        if not a.synthetic:
+            locked_window.check_split(w["windows"])
         w.update(rulebook=rb.hash, created=datetime.now().isoformat(timespec="seconds"), spot_sha=data.spot_sha,
                  spot=a.spot, options=a.options)
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
@@ -886,7 +1164,7 @@ def main(argv=None) -> None:
     elif a.command in ("stability", "walkforward"):
         print(stability(data, a.out))
     else:
-        r = run_test_window(data, a.out, a.confirm_single_run, a.accept_unverified_reference)
+        r = run_test_window(data, a.out, a.confirm_single_run, a.rerun_after_crash)
         print(f"VERDICT: {r['verdict']} -- " + "; ".join(r["why"]))
 
 

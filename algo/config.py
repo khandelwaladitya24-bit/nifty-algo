@@ -39,7 +39,8 @@ class Profile:
     max_premium_at_risk: float | None = None   # long premium: hard cap in Rs on the maximum loss per trade
     max_margin_frac: float = 0.80       # spreads: max margin per trade as fraction of capital
     daily_loss_limit: float = 0.06      # kill switch: stop trading for the day past this loss
-    max_trades_per_day: int = 3
+    max_trades_per_day: int | None = 3         # None = no cap (rulebook research account: every signal)
+    paper_trades_per_day: int | None = None    # research account: only recorded in within_budget
     max_open_trades: int = 1
     max_lots: int = 1
 
@@ -99,6 +100,8 @@ class AlgoConfig:
     max_quote_age_sec: float | None = None   # entry needs a quote at most this old
     require_contract_master: bool = False     # rulebook: no contract master for the date -> no trade
     size_every_signal: bool = False   # research account: every signal 1 lot; the budget is only flagged
+    skip_entry_in_exit_minute: bool = False    # rulebook v2: a setup closing in the minute the open trade exits is skipped
+    touch_before_time_stop: bool = False       # rulebook v2: a stop or target touched in the last minute counts before the time stop
     emergency_loss_mult: float | None = None   # open loss beyond this x planned loss -> flatten, halt the day
     # planned-loss model for long options (option_risk.py): full revaluation at the spot stop
     stop_horizon_min: float = 30.0    # the stop is assumed hit this many minutes after entry (theta)

@@ -27,6 +27,7 @@ import pandas as pd
 
 from .bars import load_minute_csv
 from .config import SMCConfig
+from .locked_window import keep_out
 from .playbook import SMCEngine
 from .synthetic import random_walk_minutes
 from .types import Event
@@ -90,14 +91,15 @@ def _md(df: pd.DataFrame, floatfmt: str = "{:.2f}") -> str:
 
 # ----------------------------------------------------------------------------
 def r_bracket(H, L, C, k: int, entry, stop, d: int, sq: int, target_r: float,
-              same_bar_stop: np.ndarray | None = None, O=None) -> np.ndarray:
+              same_bar_stop: np.ndarray | None = None, O=None, tol: float = 0.0) -> np.ndarray:
     """R-multiple of a stop / target / square-off bracket entered at the close of minute k.
 
     H, L, C (and optionally O) are (m, n_min) arrays (one row per trade). The path starts
     at minute k+1. If the stop and the target are both inside one minute, the STOP is
     assumed first (no tick data -> adverse outcome). With O given, a minute that OPENS
     beyond the stop exits at that open (worse than -1R); targets never get a better
-    fill than the target. Returns NaN if k is past square-off or data is missing.
+    fill than the target. `tol` (rulebook v2) keeps float rounding from losing an exact touch.
+    Returns NaN if k is past square-off or data is missing.
     """
     entry, stop = np.asarray(entry, float), np.asarray(stop, float)
     risk = (entry - stop) * d
@@ -107,9 +109,9 @@ def r_bracket(H, L, C, k: int, entry, stop, d: int, sq: int, target_r: float,
     tgt = entry + d * target_r * risk
     sH, sL = H[:, k + 1:sq + 1], L[:, k + 1:sq + 1]
     if d == 1:
-        hit_s, hit_t = sL <= stop[:, None], sH >= tgt[:, None]
+        hit_s, hit_t = sL <= stop[:, None] + tol, sH >= tgt[:, None] - tol
     else:
-        hit_s, hit_t = sH >= stop[:, None], sL <= tgt[:, None]
+        hit_s, hit_t = sH >= stop[:, None] - tol, sL <= tgt[:, None] + tol
     big = sH.shape[1] + 10
     fs = np.where(hit_s.any(1), hit_s.argmax(1), big)
     ft = np.where(hit_t.any(1), hit_t.argmax(1), big)
@@ -342,6 +344,7 @@ def main(argv=None) -> None:
     cfg = _apply_overrides(SMCConfig(), a.set)
     if a.data:
         df = load_minute_csv(a.data, a.timestamp_is_end, cfg.session_start, cfg.session_end)
+        keep_out(df.ts.dt.date.unique())
         label = os.path.basename(a.data)
     else:
         n = a.synthetic or 250

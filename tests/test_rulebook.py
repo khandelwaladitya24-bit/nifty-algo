@@ -93,14 +93,15 @@ def test_dated_reference_data_by_trade_date_and_expiry():
     assert lot_size_rule(date(2025, 1, 10), date(2025, 1, 30)) == 25      # last monthly on the old lot
     assert lot_size_rule(date(2025, 12, 20), date(2025, 12, 30)) == 75
     assert lot_size_rule(date(2025, 12, 29), date(2026, 1, 6)) == 65
-    assert expiry_weekday_on(date(2025, 8, 29)) == 3 and expiry_weekday_on(date(2025, 9, 1)) == 1
+    # NSE/FAOP/68685: effective 28 Aug 2025 end of day, so 29 Aug 2025 is the first trade date on Tuesday expiries
+    assert expiry_weekday_on(date(2025, 8, 28)) == 3 and expiry_weekday_on(date(2025, 8, 29)) == 1
     assert cost_rates_on(date(2023, 3, 31)) == (0.0005, 0.00053)          # (STT on option sales, NSE charge)
     assert cost_rates_on(date(2023, 4, 1)) == (0.000625, 0.0005) == cost_rates_on(date(2024, 3, 31))
     assert cost_rates_on(date(2024, 4, 1)) == (0.000625, 0.000495) == cost_rates_on(date(2024, 9, 30))
     assert cost_rates_on(date(2024, 10, 1)) == (0.001, 0.0003503)
     assert cost_rates_on(date(2026, 3, 31))[0] == 0.001 and cost_rates_on(date(2026, 4, 1))[0] == 0.0015
     bad = unverified_in(date(2025, 9, 1), date(2026, 11, 30))
-    assert {r.item for r in bad} >= {"lot_size", "stt_option_sell", "nse_txn_option"}
+    assert all(not r.verified for r in bad)
 
 
 def test_contract_master_from_bhavcopies_beats_weekday_rules(tmp_path):
@@ -421,23 +422,25 @@ def test_gate2_classification_includes_sample_size(rb):
     assert classify(rb, good, ok, 0.4, 0.2, [])[0] == "INCONCLUSIVE"
 
 
-def _fake_data(rb, tmp_path):
-    wpath = tmp_path / "windows.json"
-    wpath.write_text(json.dumps(dict(windows=dict(train=["2024-01-01", "2024-12-31"],
-                                                  validation=["2025-01-01", "2025-06-30"],
-                                                  test=["2025-07-01", "2026-11-30"]), embargo_days=1)))
-    return SimpleNamespace(rb=rb, windows_file=lambda: str(wpath))
-
-
-def test_test_window_refuses_unverified_reference_and_runs_only_once(rb, tmp_path):
-    d = _fake_data(rb, tmp_path)
-    with pytest.raises(SystemExit, match="not verified"):
+def test_test_window_refuses_unverified_reference_and_runs_only_once(rb, tmp_path, monkeypatch):
+    """v1 on real data obeys the same `test` command as v2 (the whole command: tests/test_test_command.py)."""
+    from algo import research
+    from smc_engine import locked_window
+    monkeypatch.setattr(research, "TEST_LOCKS", str(tmp_path / "locks"))
+    monkeypatch.setattr(locked_window, "FIRST", date(2025, 7, 1))
+    monkeypatch.setattr(locked_window, "LAST", date(2026, 11, 30))
+    dates = dict(test=(date(2025, 7, 1), date(2026, 11, 30)))
+    split = dict(train=locked_window.TRAIN, validation=locked_window.VALIDATION, test=dates["test"])
+    (tmp_path / "w.json").write_text(json.dumps(dict(windows={k: [str(x) for x in v] for k, v in split.items()})))
+    d = SimpleNamespace(rb=rb, spot_sha="x", windows_file=lambda: str(tmp_path / "w.json"), options_path=None, window_dates=lambda n: dates.get(n, (date(2024, 1, 1), date(2025, 6, 30))),
+                        args=SimpleNamespace(synthetic=0, windows=None, futures_proxy=False, options="opt"))
+    with pytest.raises(SystemExit, match="has not been used(.|\n)*not verified"):
         run_test_window(d, str(tmp_path), confirm=True)
-    lock = tmp_path / "locks"
-    lock.mkdir()
-    (lock / f"test_{rb.hash}.lock").write_text("run at earlier")
+    assert not (tmp_path / "locks").exists()                        # a refusal costs nothing
+    (tmp_path / "locks").mkdir()
+    (tmp_path / "locks" / f"test_{rb.hash}.lock").write_text("run at earlier")      # a lock in v1's old format counts too
     with pytest.raises(SystemExit, match="already run"):
-        run_test_window(d, str(tmp_path), confirm=True, accept_unverified=True)
+        run_test_window(d, str(tmp_path), confirm=True)
 
 
 def test_stationary_bootstrap_and_ci_coverage():

@@ -42,6 +42,9 @@ class BrokerAdapter(ABC):
         """{contract: signed qty} as the broker sees it -- used for reconciliation."""
         return {}
 
+    def can_price_spot_exit(self) -> bool:
+        return self.supports_spot_exit
+
     def on_bar(self, bar) -> None:
         """Simulation hook: match resting orders against this spot minute."""
 

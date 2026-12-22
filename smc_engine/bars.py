@@ -90,6 +90,10 @@ class BarAggregator:
         self._key = None
         return bar
 
+    def flush(self, available: datetime) -> list[Bar]:
+        """Finish a bar left open when its session ended early (its last minutes are missing)."""
+        return [self._finish(available)] if self._cur is not None else []
+
     def update(self, b1: Bar) -> list[Bar]:
         out: list[Bar] = []
         d, idx, bstart, bend = self._bucket(b1.start)

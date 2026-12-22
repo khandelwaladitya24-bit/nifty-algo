@@ -76,7 +76,10 @@ class RiskGuard:
         active = portfolio.active()
         if len(active) >= p.max_open_trades:
             return Decision(False, reason="max_open_trades")
-        if sum(self.trades_today.values()) >= p.max_trades_per_day:
+        if cfg.skip_entry_in_exit_minute and any(t.status == "closed" and t.closed_at == now
+                                                 for t in portfolio.trades.values()):
+            return Decision(False, reason="exit_in_this_minute")
+        if p.max_trades_per_day is not None and sum(self.trades_today.values()) >= p.max_trades_per_day:
             return Decision(False, reason="max_trades_per_day")
         if any(q is None for _, _, q in resolved):
             return Decision(False, reason="missing_quote")
@@ -155,10 +158,11 @@ class RiskGuard:
         lots = min(by_risk, by_cap, p.max_lots)
         daily_room = p.daily_loss_limit * p.capital + min(day_pnl, 0.0)
         by_day = lots >= 1 and est_loss_lot * lots <= daily_room + 1e-6
+        by_count = p.paper_trades_per_day is None or sum(self.trades_today.values()) < p.paper_trades_per_day
         info.update(est_loss_lot=round(est_loss_lot), capital_lot=round(capital_lot),
                     by_risk=by_risk, by_capital=by_cap, risk_budget=round(capital * p.risk_per_trade),
                     premium_cap=round(cap_rs), daily_room=round(daily_room),
-                    within_budget=bool(lots >= 1 and by_day))
+                    within_budget=bool(lots >= 1 and by_day and by_count))
         if cfg.size_every_signal:
             # research account: measure every signal at 1 lot; the paper budget is only recorded
             return Decision(True, 1, "ok", est_loss_lot, capital_lot, info, max_loss_lot or capital_lot)

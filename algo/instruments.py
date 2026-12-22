@@ -41,11 +41,18 @@ def weekly_expiry(d: date, weekday: int = 1, holidays=()) -> date:
     raise ValueError("could not resolve expiry")
 
 
+def next_weekly_expiry(e: date, weekday_on=lambda d: 1, holidays=()) -> date:
+    """The weekly expiry after `e`, by the weekday rule of the day after `e` (28 Aug 2025 -> 2 Sep 2025, a Tuesday)."""
+    nxt = e + timedelta(days=1)
+    return weekly_expiry(nxt, weekday_on(nxt), holidays)
+
+
 def trade_expiry(d: date, long_premium_only: bool, avoid_expiry_day: bool,
-                 weekday: int = 1, holidays=()) -> date:
+                 weekday: int = 1, holidays=(), weekday_on=None) -> date:
+    """`weekday_on`: date -> expiry weekday, when the rule changes over time (default: `weekday` throughout)."""
     e = weekly_expiry(d, weekday, holidays)
     if long_premium_only and avoid_expiry_day and e == d:
-        e = weekly_expiry(d + timedelta(days=1), weekday, holidays)
+        e = next_weekly_expiry(d, weekday_on or (lambda _: weekday), holidays)
     return e
 
 

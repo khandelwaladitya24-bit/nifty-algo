@@ -24,11 +24,12 @@ from .base import Context, ExitPlan, LegSpec, Strategy, TradeIntent
 class SweepReclaimV1(Strategy):
     name = "sweep_reclaim_v1"
     category = "long_premium"
+    rulebook_path = "config/rulebook_v1.json"
 
     def __init__(self, smc_cfg: SMCConfig | None = None, target_r: float = 2.0, time_exit: time = time(15, 0)):
         if smc_cfg is None:
             from ..rulebook import Rulebook
-            rb = Rulebook.load()
+            rb = Rulebook.load(self.rulebook_path)
             smc_cfg, target_r, time_exit = rb.smc_config(), *rb.strategy_kwargs().values()
         self.engine = SMCEngine(smc_cfg)
         self.target_r = target_r
@@ -57,3 +58,19 @@ class SweepReclaimV1(Strategy):
                                    dict(smc_entry=m["entry"], spot_ref=m["entry"], smc_risk=m["risk"],
                                         fvg_top=m.get("fvg_top"), fvg_bottom=m.get("fvg_bottom"), tags=tags)))
         return out
+
+
+class SweepReclaimV2(SweepReclaimV1):
+    """sweep_reclaim_v2 (rulebook v2): the same intent, option and exits as v1. The rulebook's engine config
+    adds 15M equal highs/lows and round numbers and enters at the 5M setup bar's close (no 1M trigger)."""
+    name = "sweep_reclaim_v2"
+    rulebook_path = "config/rulebook_v2.json"
+
+    def on_bar(self, ctx: Context) -> list[TradeIntent]:
+        """entry.one_position: several levels swept by one bar give one trade (the first level registered);
+        a bar with setups in both directions gives none. Same rule as algo.research.one_position."""
+        out = super().on_bar(ctx)
+        if len({i.direction for i in out}) > 1:
+            self.funnel["signal_skipped:both_directions"] = self.funnel.get("signal_skipped:both_directions", 0) + 1
+            return []
+        return out[:1]
