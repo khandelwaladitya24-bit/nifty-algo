@@ -1,0 +1,26 @@
+{
+ "windows": {
+  "train": [
+   "2021-06-01",
+   "2023-02-20"
+  ],
+  "validation": [
+   "2023-02-21",
+   "2023-10-30"
+  ],
+  "test": [
+   "2023-10-31",
+   "2024-11-11"
+  ]
+ },
+ "usable_days": 900,
+ "first_day": "2021-06-01",
+ "last_day": "2024-11-11",
+ "note": "900 usable days: 450 train, 180 validation, 270 untouched test",
+ "embargo_days": 1,
+ "rulebook": "074c0db0951df911",
+ "created": "2026-12-22T16:07:09",
+ "spot_sha": "synthetic-900-7",
+ "spot": null,
+ "options": null
+}

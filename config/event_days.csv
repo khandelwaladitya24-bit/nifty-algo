@@ -1,0 +1,5 @@
+date,event
+# Fill this BEFORE tagging rulebook-v1: RBI monetary-policy announcement days, Union Budget days,
+# general-election result days. One row per date, YYYY-MM-DD. Lines starting with # are ignored.
+# Example (fictional, delete it):
+# 2099-02-01,Union Budget

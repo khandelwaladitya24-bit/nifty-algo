@@ -1,0 +1,188 @@
+{
+  "version": "rulebook-v1",
+  "revision": "r3 2026-12-22: final merge of rulebook r2 and the Phase 1 rulebook r1 (special sessions set no levels; one 30-minute deadline for the whole signal; B3 = sweep-reclaim alone). Earlier: r2 2026-12-01 senior review (exact definitions, contract master, full-revaluation risk, Rs 2 lakh research account, paper only, data-driven windows)",
+  "strategy": "sweep_reclaim_v1",
+  "description": "PDH/PDL liquidity sweep-and-reclaim, long ATM NIFTY weekly option, intraday, 1 lot. Frozen once tagged: any change is v2.",
+  "signal_series": "NIFTY 50 spot index, 1-minute OHLC. Futures prices are NOT a substitute.",
+  "levels": {
+    "kinds": [
+      "PDH",
+      "PDL"
+    ],
+    "round_numbers": false,
+    "definition": "PDH/PDL = max(high) / min(low) of the previous session's 1M spot bars",
+    "min_regular_session_bars": 300,
+    "special_sessions": "a session with fewer than 300 1M spot bars (e.g. Muhurat or a short special session) sets no PDH/PDL: the last regular session's levels are used; list special-session dates in the event calendar so they are not traded"
+  },
+  "setup_5m": {
+    "sweep_min_penetration_pts": 1.0,
+    "rejection_wick_min_frac": 0.35,
+    "arms_per_level_per_day": 1,
+    "definition": "long at PDL: L5 <= PDL - p and C5 > PDL and (min(O5,C5) - L5) / (H5 - L5) >= w; short at PDH: H5 >= PDH + p and C5 < PDH and (H5 - max(O5,C5)) / (H5 - L5) >= w; H5 = L5 -> no setup"
+  },
+  "trigger_1m": {
+    "swing_bars_each_side": 2,
+    "swing_available": "after the 2nd right-hand bar closes (confirmed_at <= start of the bar being judged)",
+    "micro_swing_lookback_min": 30,
+    "trigger_timeout_min": 30,
+    "fvg_window_bars": 3,
+    "fvg_definition": "bullish: L(c3) - H(c1) >= m, zone [H(c1), L(c3)]; bearish: L(c1) - H(c3) >= m, zone [H(c3), L(c1)]; exists from the close of c3; c3 closes on the CHOCH bar or within 3 bars after it",
+    "fvg_min_points": 0.5,
+    "fvg_min_atr": 0.05,
+    "atr_period": 14,
+    "atr_method": "Wilder ATR on 1M spot bars; first bar of each session uses H-L (overnight gap excluded); value at bar t includes bar t",
+    "retest_timeout_bars": 10,
+    "retest_rule": "touch_and_hold: a later 1M bar (c3+1 .. c3+10) with L <= zone top (bullish) / H >= zone bottom (bearish), that did not reach the stop and did not CLOSE beyond the zone's far edge; touch then close through = reset",
+    "deadline_covers_retest": true,
+    "deadline": "one deadline: CHOCH, FVG and the retest close (the signal) must all come within trigger_timeout_min of the 5M setup bar's close"
+  },
+  "entry": {
+    "window_start": "09:30",
+    "window_end": "11:30",
+    "setups_may_arm_from": "09:15",
+    "spot_reference": "close of the retest bar; stop and target are fixed spot levels set from it at the signal"
+  },
+  "option_selection": {
+    "contract_source": "dated contract master (NSE bhavcopy / broker instrument file); historical runs: the contracts present in the option data",
+    "expiry": "nearest listed expiry; on its expiry day the next listed expiry",
+    "strike": "listed strike nearest to the spot reference (ATM)",
+    "max_spread_abs": 0.5,
+    "max_spread_frac": 0.01,
+    "min_premium": 20,
+    "max_premium": 400,
+    "max_quote_age_sec": 15
+  },
+  "orders": {
+    "type": "limit only",
+    "reprice_interval_sec": 2,
+    "chase_steps": 3,
+    "chase_frac": 0.34,
+    "marketable_buffer_ticks": 2,
+    "entry_timeout_sec": 15,
+    "cancel_if_spot_beyond_r": 0.5,
+    "cancel_if_stop_touched": true,
+    "exit_retry_sec": 2,
+    "exit_max_failures": 3
+  },
+  "exit": {
+    "stop_buffer_pts": 2.5,
+    "target_r": 2.0,
+    "time_stop": "15:00",
+    "square_off": "15:15",
+    "single_lot_exit": "exit_at_target",
+    "same_minute_stop_and_target": "stop first"
+  },
+  "risk_model": {
+    "planned_loss": "full revaluation of the option at the spot stop (Black-76 on the option's own IV), entry at ask + 2 ticks, exit at model - half spread - 2 ticks, all per-unit amounts x quantity, + round-trip costs",
+    "stop_horizon_min": 30,
+    "iv_shock_vol_pts": 0.5,
+    "calibration_check": "stage-2 reports the realised stop-exit loss / planned loss; it is a diagnostic, never re-tuned inside v1",
+    "exit_spread_mult": 1.0,
+    "max_loss": "premium paid x quantity + costs"
+  },
+  "accounts": {
+    "research": {
+      "capital": 200000,
+      "lots": 1,
+      "sizing": "every signal, 1 lot",
+      "purpose": "hypothetical account that measures the edge on every signal; the paper budget is recorded per trade"
+    },
+    "paper": {
+      "capital": 200000,
+      "lots": 1,
+      "risk_per_trade": 0.0025,
+      "daily_loss_limit": 0.005,
+      "max_premium_frac": 0.075,
+      "max_premium_at_risk_rupees": 15000,
+      "max_open_trades": 1,
+      "max_trades_per_day": 2,
+      "emergency_loss_mult": 2.0
+    },
+    "live": {
+      "enabled": false,
+      "note": "no real-money trading in v1; the paper record is the deliverable"
+    }
+  },
+  "no_trade": {
+    "event_calendar": "config/event_days.csv",
+    "holiday_calendar": "config/nse_holidays.csv",
+    "stale_spot_sec": 10,
+    "flatten_if_feed_lost_sec": 30
+  },
+  "sensitivity": {
+    "method": "one at a time around v1, train + validation only, reported not selected",
+    "values": {
+      "sweep_min_penetration_pts": [
+        0.5,
+        2.0
+      ],
+      "rejection_wick_min_frac": [
+        0.25,
+        0.5
+      ],
+      "stop_buffer_pts": [
+        1.5,
+        5.0
+      ],
+      "target_r": [
+        1.5,
+        3.0
+      ]
+    }
+  },
+  "windows": {
+    "method": "chronological split of the trading days actually covered by spot AND option data",
+    "train": 0.5,
+    "validation": 0.2,
+    "test": 0.3,
+    "min_days_for_historical_holdout": 400,
+    "short_history_rule": "below that: train 70% / validation 30%, and the untouched test is the forward paper-trading period",
+    "embargo_days": 1,
+    "frozen_file": "config/windows_v1.json"
+  },
+  "statistics": {
+    "bootstrap_resamples": 10000,
+    "mean_block_days": 5,
+    "alpha": 0.05
+  },
+  "benchmarks": {
+    "random_replications": 1000,
+    "match_minutes": 15,
+    "match_on": [
+      "direction",
+      "time of day +-15 min inside the entry window",
+      "gap day",
+      "days-to-expiry bucket",
+      "India VIX tercile when available"
+    ],
+    "match_stop": "same stop distance (points), same target in R, same time stop",
+    "b2": "opposite side: the breakout through the level, same entry, stop distance and target",
+    "b3": "sweep-reclaim alone: enter at the 5M setup bar's close (inside the entry window), same stop, 2R target and time stop -- tests whether the 1M CHOCH + FVG retest adds anything",
+    "b4": "opening-range breakout on spot, same bracket (reported only)"
+  },
+  "execution_model": {
+    "minute_option_data": "minute_conservative: fill in the next minute at the ask of max(decision close, next open); stop exits at the minute's low bid; target exits at the close bid",
+    "sub_minute": "recorded quotes only (recorder.py)"
+  },
+  "sample_size": {
+    "min_trades": 100,
+    "min_trade_days": 60,
+    "min_window_days": 120,
+    "test_min_trades": 50,
+    "test_min_trade_days": 40
+  },
+  "gates": {
+    "gate1_ci_of_difference_above_zero": true,
+    "gate1_max_p_vs_random": 0.05,
+    "gate2_min_positive_blocks": 0.6,
+    "gate2_max_ci_half_width_r": 0.3,
+    "gate2_max_month_share": 0.4,
+    "gate2_must_pass_stress": [
+      "spread_x2",
+      "plus_1_tick",
+      "missed_20pct",
+      "costs_plus_25pct"
+    ]
+  },
+  "stability_blocks_months": 2
+}

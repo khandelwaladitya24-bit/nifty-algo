@@ -1,0 +1,8 @@
+date,holiday
+# NSE trading holidays (weekdays the exchange is closed), YYYY-MM-DD, one per row. Fill it BEFORE tagging
+# rulebook-v1 for every year your data covers plus the paper-trading year. Source: the NSE holiday
+# circular for each calendar year (nseindia.com > Resources > Exchange communication > Holidays).
+# `python -m algo.research qa` lists the weekdays missing from your spot file to cross-check against.
+# Used for business-time option pricing and the rehearsal expiry rule; real expiries come from the
+# contract master. Lines starting with # are ignored. Example (fictional, delete it):
+# 2099-01-26,Republic Day

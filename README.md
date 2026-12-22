@@ -1,0 +1,155 @@
+# nifty-algo: `sweep_reclaim_v1`
+
+One strategy, pre-registered, **paper trading only**. The engine trades a single rulebook:
+after a previous-day high or low is swept and reclaimed, buy the ATM NIFTY weekly option.
+Intraday only, long premium only, 1 lot. Every rule is in `config/rulebook_v1.json`, and
+that file's hash is printed on every report. `docs/RULEBOOK_v1.pdf` explains the rules,
+the research protocol and the gates (revision r3: the final merge of rulebook r2 and the Phase 1 rulebook r1).
+
+The other strategies (`orb_buyer`, `smc_buyer`, sellers, spreads) are still in the repo,
+but only as research benchmarks.
+
+## Start here
+
+This folder is the whole project: code, the one governing rulebook (`docs/RULEBOOK_v1.pdf`,
+revision r3) and the two source documents (`docs/reference/`). Every other rulebook,
+review and zip from earlier is superseded. The ORB-VWAP guide describes a different,
+futures-based strategy and is parked; `orb_buyer` stays here only as benchmark B4.
+
+1. **Data check.** Get NIFTY 50 *spot* 1-minute bars for the dates your option data covers.
+   Run `python -m algo.research qa --spot ... --options ...` and read `research/data_quality.md`.
+2. **Contracts and calendars.** Build the contract master from NSE bhavcopies, then fill
+   `config/event_days.csv` (with any special sessions) and `config/nse_holidays.csv`.
+3. **Freeze v1.** Run `windows` once, decide the paper budget question (rulebook, last
+   page), then `git init`, commit and `git tag rulebook-v1`.
+4. **Stage 1.** Run `stage1` (spot only). Its verdict decides whether Stage 2 is worth running.
+5. **In parallel:** connect a broker's market data (OpenAlgo is the shortcut) and start the
+   quote recorder, because recorded quotes only accumulate forward.
+
+## Quick start
+
+```bash
+pip install numpy pandas pytest          # Python 3.10+; add pyarrow for parquet option files
+python -m pytest -q                      # 87 tests, ~45 s
+
+# rehearse the whole protocol on a random walk first (meaningless numbers, real plumbing)
+python -m algo.research stage1 --synthetic 900
+
+# the real protocol, in order
+python -m algo.contracts build --bhavcopy BHAV_DIR                      # NSE bhavcopies -> config/contracts_nifty.csv
+python -m algo.research qa          --spot nifty_spot_1m.csv --options OPT_DIR
+python -m algo.research windows     --spot nifty_spot_1m.csv --options OPT_DIR   # ONCE: freezes the split
+python -m algo.research stage1      --spot nifty_spot_1m.csv                     # Gate 1 (spot only)
+python -m algo.research stage2      --spot nifty_spot_1m.csv --options OPT_DIR --contracts config/contracts_nifty.csv --window validation --stress
+python -m algo.research sensitivity --spot nifty_spot_1m.csv --options OPT_DIR --contracts config/contracts_nifty.csv
+python -m algo.research stability   --spot nifty_spot_1m.csv --options OPT_DIR --contracts config/contracts_nifty.csv
+python -m algo.research test        --spot nifty_spot_1m.csv --options OPT_DIR --contracts config/contracts_nifty.csv --confirm-single-run
+```
+
+Every research command writes a report to `research/` and appends a row to
+`research/variants.csv`. The `test` command runs the untouched window **once** per
+rulebook hash (a lock file refuses a second run), and refuses while any reference row
+in force during that window is unverified.
+
+## Revision r3 (final): what the merge with the Phase 1 rulebook added
+
+| Rule | What the engine does | Code |
+|---|---|---|
+| Special sessions | A session with fewer than 300 1-minute bars (Muhurat, short special sessions) sets no PDH/PDL; the last regular session's levels are used. List special-session dates in `config/event_days.csv` so they are not traded | `smc_engine/liquidity.py` |
+| One deadline | CHOCH, FVG **and** the retest close must all come within 30 minutes of the 5M setup close | `playbook._step` |
+| B3 benchmark | B3 is now the sweep-reclaim alone (enter at the 5M setup close, same stop, target and time stop), which tests whether the 1M confirmation adds anything. The ORB rule moves to B4, reported only | `research.setup_only_trades` |
+
+Where the Phase 1 rulebook r1 and r2 made different but equally valid choices (retest rule, swing tie rule,
+entry reference, trades per day), r3 keeps r2's, the ones the engine and Stage 1 already use.
+
+## What changed after the senior review (rulebook r2)
+
+| Review point | What the engine does now | Code |
+|---|---|---|
+| Rejection wick undefined | Long at PDL: `L5 <= PDL - 1` and `C5 > PDL` and `(min(O5,C5) - L5) / (H5 - L5) >= 0.35`; mirror image at PDH | `playbook._rejection` |
+| FVG undefined | Bullish: `L(c3) - H(c1) >= m`, zone `[H(c1), L(c3)]`; bearish: `L(c1) - H(c3) >= m`. Exists only from the close of c3 | `smc_engine/zones.py` |
+| Swing look-ahead | A 1M swing is usable only after its 2nd right-hand bar has closed; tested by prefix invariance | `structure.py`, `test_no_lookahead.py` |
+| Touch or close inside? | **Touch and hold**: a later bar touches the zone, doesn't reach the stop, doesn't close beyond the far edge; decided at that bar's close | `retest_mode="close_confirm"` |
+| ATR unspecified | Wilder ATR(14) on 1M spot; the first bar of a session uses H − L (overnight gap excluded) | `smc_engine/bars.ATR` |
+| Hardcoded expiries and lots | Dated **contract master** from NSE bhavcopies (or the option data's own listing); no master for a date means no trade | `algo/contracts.py` |
+| Entry spot reference | The retest bar's close; stop and target are fixed spot levels from it. Spot at fill is logged as slippage, never used to move levels. Pending entry cancelled at 0.5R or if the stop is touched | `engine.check_pending_entries` |
+| Delta-based risk | **Full revaluation** at the stop (Black-76 on the option's own IV): 30 min of decay, −0.5 vol pt IV shock, half spread and 2 ticks of slippage on exit | `algo/option_risk.py` |
+| Spread not × quantity | Every per-unit amount × quantity, plus round-trip costs; tested | `option_risk`, `test_full_revaluation_...` |
+| Risk too aggressive | Research account Rs 2,00,000 (every signal 1 lot); paper account 0.25% a trade, 0.5% a day, premium-at-risk cap Rs 15,000, emergency flatten at 2× planned loss; **live disabled** | `rulebook.accounts`, `RiskGuard` |
+| Planned vs maximum loss | Both computed and journaled per trade; maximum = premium × qty + costs | `OptionRisk.as_dict` |
+| Futures ≠ spot | A file with volume, OI or FUT in the name/symbol is refused as the signal series (`--futures-proxy` runs it as a labelled separate variant) | `research.futures_signs` |
+| 1-minute option quotes | `minute_conservative` fills: next minute, at the ask of the worse of decision close and next open. The 2 s / 15 s order logic is tested only on **recorded** quotes | `paper.py`, `recorder.py` |
+| History is 1–3 years | Windows are computed from the days your spot and option data both cover, then frozen. Under 400 days: 70/30 train/validation and the paper period is the test | `research windows` |
+| 81-variant grid | Replaced by 8 one-at-a-time sensitivity runs, reported but never used to pick values | `research sensitivity` |
+| One random sample | 1,000 matched random replications (direction, time ±15 min, gap day, DTE bucket, VIX tercile, same stop and target) | `research.matched_random` |
+| Stop and target in one minute | Stop first. Spot R: a minute that opens through the stop exits at that open. Options: the stop sells at the minute's lowest bid | `event_study.r_bracket`, `positions.py` |
+| No minimum sample | Under 100 trades or 60 trade days (50 / 40 in the test) the verdict is INCONCLUSIVE whatever the numbers say | `research.sample_check` |
+| Secondary sources | `config/reference_data.csv`: each row has a secondary source, the official document to check, and a `verified` flag; the test refuses unverified rows | `algo/reference.py` |
+| Rs 7,000 live allowance | Removed. `LiveRunner` refuses any broker except the paper broker | `live.py`, `run.py` |
+| Retained controls | Unique client order ids; position reconciliation every 60 s; feed-loss flatten; manual `KILL` file; hash-chained audit log | `oms.py`, `live.py`, `audit.py` |
+
+### What the paper limits mean in practice
+
+At 0.25% of Rs 2,00,000 the planned loss per trade is capped at Rs 500. One lot is 65
+units, and the full-revaluation planned loss of an ATM lot is usually more than that,
+even at a short stop. On the synthetic rehearsal only 2 of the 15 validation and test
+trades would have fit. So, as the rulebook doc says, the **forward paper period runs
+the research sizing**: every signal trades 1 lot (with fake money), and each trade
+records whether the Rs 500 / Rs 1,000 limits would have allowed it
+(`paper_budget_share` in the reports). `--account paper` replays with the limits
+enforced, to show what the budget-constrained account would have done.
+
+## Data you need
+
+| Data | Why | Notes |
+|---|---|---|
+| NIFTY 50 **spot index** 1-minute OHLC | Levels and signals | Not futures. Optional `vix` column (India VIX) |
+| NIFTY option 1-minute candles | Option prices | A file, or a directory with one file per expiry (date in the name) |
+| NSE F&O bhavcopies, one per trade date | Contract master: expiries, strikes, lot sizes | UDiFF files (from Jul 2024) carry the lot size; older ones get it from `reference_data.csv` |
+| Recorded live quotes (from paper day 1) | Testing the 2 s / 15 s order logic | `QuoteRecorder` writes them; `replay_recorded()` replays them second by second |
+
+Option columns may be named `ts`/`timestamp`/`datetime` (bar start, IST), `expiry`,
+`strike`/`strike_price`, `right`/`option_type` (CE/PE or CALL/PUT), `open`, `high`,
+`low`, `close`. Bid and ask are **modelled** around each candle (`sim_rel_spread`,
+`sim_min_spread`); calibrate them from your recorded quotes.
+
+## Before you tag `rulebook-v1` (pre-registration)
+
+- [ ] Fill `config/event_days.csv` (RBI policy, Budget, election-result dates).
+- [ ] Fill `config/nse_holidays.csv` (the `qa` report lists weekdays missing from your data).
+- [ ] Check every row of `config/reference_data.csv` against the official document named in it; set `verified=yes`.
+- [ ] Build the contract master: `python -m algo.contracts build --bhavcopy BHAV_DIR`.
+- [ ] Run `windows` once and commit `config/windows_v1.json`. Never edit it.
+- [ ] `git init && git add . && git commit -m "rulebook v1" && git tag rulebook-v1`, and note the hash the reports print.
+
+## Paper trading on live data
+
+Implement `algo/brokers/live_template.py` for your broker's **market data** (orders stay
+on the paper broker). The quickest route is [OpenAlgo](https://github.com/marketcalls/openalgo), which gives one REST/WebSocket API across most Indian brokers, so the adapter only has to translate its quotes. Feed spot ticks and ATM ± 3 option quotes into a `QuoteCache`:
+
+```python
+rb = Rulebook.load()
+cfg = rb.algo_config("research", live=True)       # every signal, 1 lot, paper limits recorded per trade
+eng = build_engine(cfg, ["sweep_reclaim_v1"], quotes=cache, rulebook=rb,
+                   contracts=ContractMaster.from_path("config/contracts_today.csv"))
+AuditLog(eng.bus, "audit")                          # verify later: python -m algo.audit verify audit/<day>.jsonl
+LiveRunner(eng, feed, quote_cache=cache, recorder=QuoteRecorder("record")).run()
+```
+
+`LiveRunner` reprices every 2 s and times entries out after 15 s. It stops new entries
+when the feed is stale for 10 s and flattens after 30 s with a position open. It
+reconciles positions every 60 s (two mismatches in a row halt new entries), and it
+flattens and halts if a file called `KILL` appears.
+
+## Layout
+
+```
+config/       rulebook_v1.json, reference_data.csv, event_days.csv, nse_holidays.csv
+docs/         RULEBOOK_v1.pdf (r3, the only rulebook), SMC_EVENT_STUDY.md, reference/ (playbook, framework)
+smc_engine/   SMC detectors, the signal pipeline, event study (r_bracket)
+algo/         rulebook · strategies/sweep_reclaim · engine · risk · option_risk · oms · positions
+              contracts (master) · reference (dated rules) · hist_quotes · recorder · audit · live
+              research (qa/windows/stage1/stage2/sensitivity/stability/test) · stats · dataqa
+tests/        87 tests: look-ahead, every rulebook rule, risk maths, live timing, kill switches, gates
+example_output/  reports from a synthetic rehearsal, to show the format
+```

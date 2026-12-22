@@ -1,0 +1,22 @@
+# Dated reference data. Every row needs an OFFICIAL document before the locked test run:
+# NSE circular number (nseindia.com > Resources > Exchange communication > Circulars), the Finance Act /
+# CBDT notification for STT, or a broker contract note for the charges actually levied.
+# Set verified=yes only after reading that document. `python -m algo.research test` refuses to run while
+# a row that applies inside the test window is verified=no (see --accept-unverified-reference).
+item,effective_from,value,rule,secondary_source,official_document,verified
+lot_size,2000-01-01,50,trade_date,assumed for every date before 26 Apr 2024; NIFTY traded in lots of 75 before a 2021 revision -- add that row from the NSE circular if your data starts before 2022,,no
+lot_size,2024-04-26,25,trade_date,"Zerodha bulletin 2 Apr 2024: all NIFTY contracts trade in lots of 25 from trade date 26 Apr 2024",NSE circular (Apr 2024 lot revision) -- add number,no
+lot_size,2025-01-02,75,expiry,"Kotak/Zerodha on NSE Oct 2024 circular: new contracts only; last weekly on 25 = 19 Dec 2024, monthly 30 Jan 2025 stays 25",NSE circular (18 Oct 2024) -- add number,no
+lot_size,2026-01-06,65,expiry,"Fyers notice: last weekly on 75 = 23 Dec 2025, monthly 30 Dec 2025 on 75",NSE circular -- add number,no
+expiry_weekday,2000-01-01,Thursday,trade_date,,,no
+expiry_weekday,2025-09-01,Tuesday,trade_date,PhonePe Invest article,NSE circular -- add number,no
+stt_option_sell,2000-01-01,0.000625,trade_date,,Finance Act -- add reference,no
+stt_option_sell,2024-10-01,0.0010,trade_date,ThePrint (Budget Jul 2024),Finance (No. 2) Act 2024 -- add reference,no
+stt_option_sell,2026-04-01,0.0015,trade_date,Business Today 26 Mar 2026,Finance Act 2026 -- add reference,no
+nse_txn_option,2000-01-01,0.000495,trade_date,,NSE circular -- add number,no
+nse_txn_option,2024-10-01,0.0003503,trade_date,Zerodha charges page history,NSE circular -- add number,no
+nse_txn_option,2026-03-01,0.0003553,trade_date,Zerodha charges page,NSE circular -- add number,no
+fo_session_close,2000-01-01,15:30,trade_date,,,no
+fo_session_close,2026-08-03,15:40,trade_date,Groww blog,NSE circular -- add number,no
+lot_size_exception,2025-01-30,25,expiry_equals,last monthly on the old lot (25),NSE circular (18 Oct 2024) -- add number,no
+lot_size_exception,2025-12-30,75,expiry_equals,last monthly on the old lot (75),NSE circular -- add number,no

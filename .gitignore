@@ -1,0 +1,7 @@
+research/
+out_*/
+results*/
+KILL
+.env
+__pycache__/
+.venv/
