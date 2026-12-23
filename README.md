@@ -2,7 +2,7 @@
 
 The idea is a "liquidity sweep": NIFTY dips through a support or resistance zone and closes back, and I buy an option in the direction of the rejection. This project turns that idea into fixed rules and tests whether it makes money.
 
-**It doesn't, at least not as fixed rules.** Four versions were tested on 3.5 years of 1-minute data. None beat random entries by more than luck explains, and none earned enough to pay for the options. Two later ideas, v6 and v7, failed as well.
+**It doesn't, at least not as fixed rules.** Four versions were tested on 3.5 years of 1-minute data. None beat random entries by more than luck explains, and none earned enough to pay for the options. Two later ideas, v6 and v7, failed as well, and so did a computer search through 551,568 versions.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/results_dark.svg">
@@ -18,6 +18,7 @@ The idea is a "liquidity sweep": NIFTY dips through a support or resistance zone
 | [v4](docs/RESULT_v4.md) | My whole method, with my way of taking profit and trailing the stop, on 2023 and 2024 | 1,039 | +0.04 R | +0.01 R | Fail |
 | [v6](docs/AFTER_v4.md) | The same idea, only with the trend, with wider stops, on 2021 and 2022 | 363 | +0.05 R | +0.03 R | Closed |
 | [v7](docs/AFTER_v4.md) | Buy a call and a put in the morning, sell both at 15:00, on 2021 and 2022 | 380 days | -1.6% of the premium | not compared | Closed |
+| [Big search](docs/AFTER_v4.md#the-big-search) | 551,568 combinations of entry, selection, stop and exit, on 2021 and 2022 | 238 (best one) | 99.7% lost after costs | best one no better than luck | Closed |
 
 v5 is kept for a version built from my replay trades (see below).
 
