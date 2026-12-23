@@ -62,6 +62,6 @@ python -m algo.research stage1 --rulebook config/rulebook_v3.json --synthetic 90
 ## Credits
 
 - **Data:** [`thetrademarkk/india-index-options-1m`](https://huggingface.co/datasets/thetrademarkk/india-index-options-1m) on Hugging Face, licensed CC BY-NC 4.0. The price files are not in this repository.
-- **AI assistance:** built with Claude. The trading method and the approval of each version's rules before its run are mine. The code, tests and write-ups were produced with AI under my direction.
+- **AI assistance:** built with Claude. The trading method and the approval of each version's rules before its run are mine. The code, tests and write-ups were produced with AI under my direction. The two background documents in `docs/reference` are my notes, edited and formatted with ChatGPT.
 
 This is a student research project, not investment advice.

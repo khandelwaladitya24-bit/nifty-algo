@@ -35,4 +35,4 @@ if __name__ == "__main__":
     n = len(list((DEST / "options" / "NIFTY").glob("*.parquet")))
     spot = DEST / "index" / "NIFTY.parquet"
     print(f"Done: spot file {'found' if spot.exists() else 'MISSING'}, {n} option expiry files.")
-    print("Tell Claude 'download done'.")
+    print("Next: python tools/hf_spot_to_csv.py")
