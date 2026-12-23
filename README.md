@@ -2,7 +2,7 @@
 
 The idea is a "liquidity sweep": NIFTY dips through a support or resistance zone and closes back, and I buy an option in the direction of the rejection. This project turns that idea into fixed rules and tests whether it makes money.
 
-**It doesn't, at least not as fixed rules.** Four versions were tested on 3.5 years of 1-minute data. None beat random entries by more than luck explains, and none earned enough to pay for the options.
+**It doesn't, at least not as fixed rules.** Four versions were tested on 3.5 years of 1-minute data. None beat random entries by more than luck explains, and none earned enough to pay for the options. Two later ideas, v6 and v7, failed as well.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/results_dark.svg">
@@ -16,6 +16,10 @@ The idea is a "liquidity sweep": NIFTY dips through a support or resistance zone
 | [v3](docs/RESULT_v3.md) | The way I trade it by hand: fair value gaps, swings, support and resistance, with the trend | 865 | +0.06 R | +0.04 R | Fail |
 | [Search after v3](docs/SEARCH_v4.md) | 20 more variants on 2021 and 2022 | up to 1,279 each | up to +0.35 R | none passed the bar | None earned a test |
 | [v4](docs/RESULT_v4.md) | My whole method, with my way of taking profit and trailing the stop, on 2023 and 2024 | 1,039 | +0.04 R | +0.01 R | Fail |
+| [v6](docs/AFTER_v4.md) | The same idea, only with the trend, with wider stops, on 2021 and 2022 | 363 | +0.05 R | +0.03 R | Closed |
+| [v7](docs/AFTER_v4.md) | Buy a call and a put in the morning, sell both at 15:00, on 2021 and 2022 | 380 days | -1.6% of the premium | not compared | Closed |
+
+v5 is kept for a version built from my replay trades (see below).
 
 R is the result of a trade divided by the risk planned for it. Results are before option costs. On real option prices, a trade with v3's stops needs about +0.3 to +0.4 R just to break even.
 
@@ -32,6 +36,7 @@ R is the result of a trade divided by the risk planned for it. Results are befor
 1. **Costs decide more than the entry.** With a 15-point stop, option costs eat about 0.35 to 0.60 R of every trade at today's index level. With a 45-point stop it is 0.15 to 0.27 R.
 2. **Few trades can look like anything.** v1's 36 trades could have been read as a disaster or as bad luck. It took hundreds to see that there was simply no clear edge.
 3. **More tries make a lucky winner more likely.** After v3, 20 further variants were tried on 2021 and 2022. The best-looking one owed its gain to 10 trades.
+4. **The pattern also appears in noise.** v4's rules find 942 trades in real prices and 947 on average in random ones.
 
 ## What happens now
 
@@ -44,7 +49,7 @@ This is paper trading only. The code refuses live orders.
 | If you have | Read |
 |---|---|
 | 2 minutes | This page |
-| 10 minutes | [Result of v4](docs/RESULT_v4.md) and [the search after v3](docs/SEARCH_v4.md) |
+| 10 minutes | [Result of v4](docs/RESULT_v4.md) and [what came after it](docs/AFTER_v4.md) |
 | 30 minutes | [Rulebook v3](docs/RULEBOOK_v3.md), the full pre-registered rules in plain English |
 | An interest in the code | `smc_engine/` (signals), `algo/research.py` (the test protocol), `algo/option_risk.py` (option costs), `tests/` |
 
