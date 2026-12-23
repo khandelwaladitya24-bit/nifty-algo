@@ -2,11 +2,11 @@
 
 The idea is a "liquidity sweep": NIFTY dips through a support or resistance zone and closes back, and I buy an option in the direction of the rejection. This project turns that idea into fixed rules and tests whether it makes money.
 
-**It doesn't, at least not as fixed rules.** Three versions were tested on 3.5 years of 1-minute data. None beat random entries by more than luck explains, and none earned enough to pay for the options.
+**It doesn't, at least not as fixed rules.** Four versions were tested on 3.5 years of 1-minute data. None beat random entries by more than luck explains, and none earned enough to pay for the options.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/results_dark.svg">
-  <img alt="Average result per trade before costs: v1 -0.30 R, v2 -0.07 R, v3 +0.06 R. Option costs need +0.29 to +0.43 R." src="docs/img/results_light.svg">
+  <img alt="Average result per trade before costs: v1 -0.30 R, v2 -0.07 R, v3 +0.06 R, v4 +0.04 R. Option costs need +0.29 to +0.43 R." src="docs/img/results_light.svg">
 </picture>
 
 | Version | What it trades | Trades | Average | Compared with random entries | Verdict |
@@ -14,17 +14,18 @@ The idea is a "liquidity sweep": NIFTY dips through a support or resistance zone
 | [v1](docs/RESULT_v1.md) | Previous day's high and low, with a 1-minute confirmation | 36 | -0.30 R | -0.35 R | Too few trades to judge |
 | [v2](docs/RESULT_v2.md) | More levels, simpler entry | 395 | -0.07 R | -0.09 R | Fail |
 | [v3](docs/RESULT_v3.md) | The way I trade it by hand: fair value gaps, swings, support and resistance, with the trend | 865 | +0.06 R | +0.04 R | Fail |
-| [Search for a v4](docs/SEARCH_v4.md) | 20 more variants on 2021 and 2022 | up to 1,279 each | up to +0.35 R | none passed the bar | No v4 proposed |
+| [Search after v3](docs/SEARCH_v4.md) | 20 more variants on 2021 and 2022 | up to 1,279 each | up to +0.35 R | none passed the bar | None earned a test |
+| [v4](docs/RESULT_v4.md) | My whole method, with my way of taking profit and trailing the stop, on 2023 and 2024 | 1,039 | +0.04 R | +0.01 R | Fail |
 
 R is the result of a trade divided by the risk planned for it. Results are before option costs. On real option prices, a trade with v3's stops needs about +0.3 to +0.4 R just to break even.
 
 ## How it was tested
 
-- **Rules before results.** Each version was written down, tagged in git and given a fingerprint before it was run. For v2 and v3, the rules were on GitHub first. After the run, nothing in that version could change.
+- **Rules before results.** Each version was written down, tagged in git and given a fingerprint before it was run. For v2 and v3 the rules, and for v4 their fingerprint and the pass mark, were on GitHub first. After the run, nothing in that version could change.
 - **Compared with luck.** Every trade is matched with 1,000 random entries with the same direction, stop and target, at a similar time of day.
-- **Stricter with every try.** v1 had to clear a 5% error rate, v2 2.5% and v3 1.67%, because all three used the same data.
+- **Stricter with every try.** v1 had to clear a 5% error rate, v2 2.5%, v3 1.67% and v4 1.25%, because they share the same data.
 - **A test period that is still sealed.** 11 Dec 2024 to 2 Jul 2026 can be run once in total, and only after a version passes the first gate. None did, so it has never been used.
-- **Checked twice.** A second program, written from the rulebook text, gives the same 395 trades for v2 and the same 865 for v3. There are 222 automated tests, including tests that no signal uses future prices.
+- **Checked twice.** A second program, written from the rulebook text, gives the same trades for v2, v3 and v4. There are 222 automated tests, including tests that no signal uses future prices.
 
 ## What I learned
 
@@ -43,7 +44,7 @@ This is paper trading only. The code refuses live orders.
 | If you have | Read |
 |---|---|
 | 2 minutes | This page |
-| 10 minutes | [Result of v3](docs/RESULT_v3.md) and [the search for a v4](docs/SEARCH_v4.md) |
+| 10 minutes | [Result of v4](docs/RESULT_v4.md) and [the search after v3](docs/SEARCH_v4.md) |
 | 30 minutes | [Rulebook v3](docs/RULEBOOK_v3.md), the full pre-registered rules in plain English |
 | An interest in the code | `smc_engine/` (signals), `algo/research.py` (the test protocol), `algo/option_risk.py` (option costs), `tests/` |
 
