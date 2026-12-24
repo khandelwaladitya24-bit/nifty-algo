@@ -1,0 +1,6 @@
+{"name": "noise_band_momentum_v1", "version": 1, "id": "S3",
+ "description": "Noise area around the open: upper = max(open, prev close) x (1 + sigma_m), lower = min(open, prev close) x (1 - sigma_m), sigma_m = mean over the previous 14 sessions of |close/open - 1| at the same minute of day. Checked at half-hour bar closes 10:00..14:30; close above upper -> long, below lower -> short. First signal of the day only.",
+ "evidence": "Zarattini, Aziz & Barbon (2024) 'Beat the Market' (SPY). Their trailing stop max(UB, VWAP) is fixed at the signal here, with TWAP for VWAP.",
+ "params": {"lookback_days": 14, "check_minutes": [45, 75, 105, 135, 165, 195, 225, 255, 285, 315],
+            "stop": "max(band, TWAP) for longs / min(band, TWAP) for shorts, fixed at the signal",
+            "min_stop_points": 5.0, "target_r": null, "time_exit": "15:15"}}

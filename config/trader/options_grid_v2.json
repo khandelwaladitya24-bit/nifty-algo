@@ -1,0 +1,30 @@
+{
+ "name": "trader_options_v2_stops_targets_size",
+ "written": "2026-12-25, before any run of these rules",
+ "core": "Entries, tightening, reversal and 15:15 as in config/trader/trader_v2_frozen.json. At-the-money option, nearest expiry (owner's choice).",
+ "question": "Do another stop distance or a profit target help, and what does risk-based size do?",
+ "seen_before_writing": "All results of options_grid_v1, and 22-24 December 2026 with the old rules.",
+ "grid": {
+  "stop_atr": [0.25, 0.4, 0.6],
+  "target": [
+   {},
+   {"target_r": 1.5},
+   {"target_r": 2.5},
+   {"half_r": 1.0},
+   {"half_r": 1.5}
+  ]
+ },
+ "meaning": {
+  "stop_atr": "first stop, as a share of the average daily range of the last 14 days, on NIFTY",
+  "target_r": "sell everything when NIFTY has moved this many times the stop distance in the trade's favour",
+  "half_r": "sell half of the lots there (needs 2 lots or more) and move the stop of the rest to break-even"
+ },
+ "size": {
+  "risk_per_trade": 6000,
+  "why": "3% of Rs 2,00,000 and equal to the daily loss limit, so one full stop ends the day. Lots = 6000 / planned loss of one lot, rounded down; no trade if one lot risks more. The Rs 30,000 cap on premium still holds. Not tuned."
+ },
+ "pick_rule": "highest Sharpe of daily net rupees on dev, all sized alike. No target and the old 0.4 stop are candidates, so 'no improvement' is a possible answer.",
+ "pass_mark": "validation: mean daily net rupees, 95% day-block interval above zero, and more than the old rules at the same size",
+ "warning": "validation has been looked at several times: weak evidence. 24 December 2026 is a demonstration only.",
+ "configurations_tried_before": 49
+}

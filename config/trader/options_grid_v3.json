@@ -1,0 +1,26 @@
+{
+ "name": "trader_options_v3_habits",
+ "written": "2026-12-25, before any run of these habits",
+ "core": "config/trader/options_v3_frozen.json (stop 0.4, target 2.5 R, at the money, nearest expiry)",
+ "size": {
+  "risk_per_trade": 6000,
+  "risk_share": 0.03,
+  "why": "Risk 3% of the account's current balance, never more than Rs 6,000. Size falls after losses and does not grow after gains. The daily loss limit shrinks alike. Adopted on principle, not tuned; part of every candidate below."
+ },
+ "habits": {
+  "stronger trend only": {"rules": {"enter_trend": 0.7}},
+  "no new trade after 13:15": {"rules": {"last_entry_min": 240}},
+  "two trades a day at most": {"rules": {"max_entries": 2}},
+  "only with the 10-day trend": {"rules": {"with_days": 10}},
+  "tighten earlier, trail closer": {"rules": {"lock_after_r": 0.3, "trail_r": 0.7}},
+  "do not overpay": {"buy": {"max_iv_to_rv": 1.25}}
+ },
+ "meaning": {
+  "with_days": "calls only if yesterday's close is above the mean of the last 10 closes, puts only if below",
+  "max_iv_to_rv": "no purchase if the volatility implied by the option's price is more than 1.25 times that of the last 20 daily closes"
+ },
+ "pick_rule": "A habit is adopted if it raises the Sharpe of daily net rupees in both halves of dev. All adopted habits are then combined; the combination is used if its Sharpe on dev beats every single one and the core, otherwise the best of those.",
+ "pass_mark": "validation: mean daily net rupees, 95% day-block interval above zero",
+ "warning": "validation has been looked at several times: weak evidence. 24 December 2026 is a demonstration only and was not used for any choice.",
+ "configurations_tried_before": 64
+}

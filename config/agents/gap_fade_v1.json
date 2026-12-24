@@ -1,0 +1,5 @@
+{"name": "gap_fade_v1", "version": 1, "id": "S6a",
+ "description": "Opening gap |open - prev close| > 0.5 x daily ATR14 (previous 14 sessions). If the first 15-minute bar closes back toward the previous close (close < open on a gap up), fade: enter at 09:30 toward the previous close. Target = previous close; stop = the first 15-minute extreme + 2 points.",
+ "evidence": "Practitioner. Pre-declared together with gap_go_v1; each is the other's opposite side.",
+ "params": {"gap_atr_mult": 0.5, "atr_days": 14, "first_bar_minutes": 15, "stop_buffer_points": 2.0,
+            "min_r_points": 5.0, "time_exit": "15:15"}}

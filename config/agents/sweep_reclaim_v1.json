@@ -1,0 +1,5 @@
+{"name": "sweep_reclaim_v1", "version": 1, "id": "S1",
+ "description": "The repo's frozen strategy, unchanged: PDH/PDL swept on a 5M bar that closes back inside with a rejection wick, then a 1M CHOCH + FVG retest. Signals come from smc_engine with config/rulebook_v1.json; this file only wraps it.",
+ "evidence": "Osler (2003): stop-loss orders cluster beyond obvious levels (FX data)",
+ "source_rulebook": "config/rulebook_v1.json",
+ "params": {"target_r": 2.0, "time_exit": "15:00"}}

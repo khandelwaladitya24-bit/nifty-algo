@@ -1,0 +1,5 @@
+{"name": "twap_reversion_v1", "version": 1, "id": "S5",
+ "description": "Fade stretched moves back to the session mean: a 5M close outside TWAP +/- 2 sigma (sigma = std of 1M close - TWAP since the open, >= 30 bars) followed within 10 minutes by a 1M close back inside the band -> enter toward TWAP. Target = TWAP at the signal; stop = the excursion extreme +/- 2 points. One per day. The orchestrator only lets it trade in a 'range' or 'unclear' regime.",
+ "evidence": "Practitioner rule, lowest prior. The VWAP paper by Zarattini & Aziz is trend-following, not reversion.",
+ "params": {"band_sigma": 2.0, "min_bars": 30, "reentry_within_min": 10, "stop_buffer_points": 2.0,
+            "entry_from": "10:00", "entry_until": "14:00", "min_r_points": 5.0, "time_exit": "15:15"}}

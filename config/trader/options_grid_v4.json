@@ -1,0 +1,25 @@
+{
+ "name": "trader_options_v4_full_capital_trailing",
+ "written": "2026-12-25, before any run of these rules",
+ "core": "config/trader/options_v4_frozen.json: at the money, nearest expiry, target 2.5 R",
+ "size": {"spend": 200000, "why": "Owner's instruction: the full Rs 2,00,000 goes into each trade. This replaces the 3% risk rule and the Rs 30,000 premium cap. The Rs 6,000 daily loss limit stays: after such a loss, no new trade that day."},
+ "grid": {
+  "stop_atr": [0.3, 0.4, 0.5],
+  "trail": [
+   {},
+   {"trail_always": true, "lock_after_r": 1.0, "trail_r": 99},
+   {"trail_always": true, "lock_after_r": 1.0, "trail_r": 1.0},
+   {"trail_always": true, "lock_after_r": 1.0, "trail_r": 0.75},
+   {"trail_always": true, "lock_after_r": 1.5, "trail_r": 1.0}
+  ]
+ },
+ "meaning": {
+  "{}": "as now: the stop moves only when the push fades",
+  "trail_always": "checked every 5 minutes: once the best close is lock_after_r times the first risk in profit, the stop follows trail_r times the first risk behind the best close, never worse than break-even. 99 = break-even only. The old move on a fading push is replaced."
+ },
+ "pick_rule": "highest Sharpe of daily net rupees on dev with Rs 2,00,000 spent on every trade whatever happened before, among rules that beat the current one (0.4, {}) in both halves of dev; if none does, the current rule stays",
+ "pass_mark": "validation: mean daily net rupees, 95% day-block interval above zero",
+ "also_reported": "the real account: Rs 2,00,000 at the start, each trade limited to the money left",
+ "warning": "validation has been looked at several times. 24 December 2026 is a demonstration only and was not used for any choice.",
+ "configurations_tried_before": 71
+}

@@ -1,0 +1,13 @@
+{
+  "name": "NIFTY50_UNDERLYING_PROXY",
+  "description": "Generic 'trade the underlying itself' vehicle, shown on NIFTY spot as a stand-in for a future or a stock. Not tradable as-is (the index is not a security); it shows the agent layer works for any instrument with OHLC bars.",
+  "timezone": "Asia/Kolkata",
+  "session": {"open": "09:15", "close": "15:30", "last_new_entry": "14:45", "square_off": "15:15", "min_bars_per_day": 300},
+  "signal_series": {"loader": "hf_parquet", "path": "data/hf/index/NIFTY.parquet", "has_volume": false,
+                    "timestamp": "bar start, IST"},
+  "vehicle": {"type": "underlying", "quantity": 75, "slippage_points": 0.5,
+              "fill_model": "entry at the next minute's open + slippage; stops at the stop level (or the open if it gapped through) - slippage; targets at the level; time exits at the minute's close"},
+  "costs": {"model": "bps", "round_trip_bps": 2.0, "per_order": 20.0},
+  "account": {"name": "paper", "currency": "INR", "capital": 2000000, "real_money": false,
+              "daily_loss_limit": 40000, "max_open_positions": 1}
+}
