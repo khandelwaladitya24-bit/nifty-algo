@@ -1,0 +1,120 @@
+{
+ "validation": {
+  "with_carry": {
+   "days": 250,
+   "trades": 389,
+   "days_traded": 232,
+   "win_rate": 0.432,
+   "gross_pnl": 268647,
+   "costs": 80317,
+   "net_pnl": 188330,
+   "mean_r_trade": 0.1351,
+   "mean_r_day": 0.2103,
+   "r_day_95": [
+    0.0613,
+    0.3584
+   ],
+   "sharpe_day": 0.1549,
+   "max_drawdown": -26789,
+   "exits": {
+    "end of day": 94,
+    "stop hit": 66,
+    "the market now clearly points the other way": 65,
+    "end of day, trend too weak to hold overnight": 65,
+    "tightened stop hit": 50,
+    "overnight trade closed at the open": 44,
+    "the trend has turned against the trade": 5
+   }
+  },
+  "without": {
+   "days": 250,
+   "trades": 388,
+   "days_traded": 250,
+   "win_rate": 0.441,
+   "gross_pnl": 190232,
+   "costs": 80049,
+   "net_pnl": 110184,
+   "mean_r_trade": 0.0719,
+   "mean_r_day": 0.1116,
+   "r_day_95": [
+    -0.0245,
+    0.2526
+   ],
+   "sharpe_day": 0.0912,
+   "max_drawdown": -35409,
+   "exits": {
+    "end of day": 202,
+    "stop hit": 66,
+    "the market now clearly points the other way": 65,
+    "tightened stop hit": 50,
+    "the trend has turned against the trade": 5
+   }
+  },
+  "carried": 44,
+  "carried_net": 247264,
+  "worst_carried": -4535,
+  "adds_r_day": 0.0986,
+  "adds_r_day_95": [
+   0.0274,
+   0.1762
+  ]
+ },
+ "forward": {
+  "with_carry": {
+   "days": 48,
+   "trades": 61,
+   "days_traded": 43,
+   "win_rate": 0.492,
+   "gross_pnl": 139709,
+   "costs": 58129,
+   "net_pnl": 81580,
+   "mean_r_trade": 0.1478,
+   "mean_r_day": 0.1878,
+   "r_day_95": [
+    -0.0431,
+    0.4435
+   ],
+   "sharpe_day": 0.1742,
+   "max_drawdown": -34665,
+   "exits": {
+    "end of day": 18,
+    "the market now clearly points the other way": 14,
+    "tightened stop hit": 9,
+    "end of day, trend too weak to hold overnight": 9,
+    "overnight trade closed at the open": 6,
+    "stop hit": 5
+   }
+  },
+  "without": {
+   "days": 48,
+   "trades": 58,
+   "days_traded": 48,
+   "win_rate": 0.5,
+   "gross_pnl": 128870,
+   "costs": 55318,
+   "net_pnl": 73552,
+   "mean_r_trade": 0.1375,
+   "mean_r_day": 0.1662,
+   "r_day_95": [
+    -0.0534,
+    0.3862
+   ],
+   "sharpe_day": 0.174,
+   "max_drawdown": -41881,
+   "exits": {
+    "end of day": 31,
+    "the market now clearly points the other way": 14,
+    "tightened stop hit": 9,
+    "stop hit": 4
+   }
+  },
+  "carried": 6,
+  "carried_net": 94213,
+  "worst_carried": 4940,
+  "adds_r_day": 0.0216,
+  "adds_r_day_95": [
+   -0.0999,
+   0.1506
+  ]
+ }
+}

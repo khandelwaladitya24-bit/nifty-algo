@@ -52,7 +52,7 @@ The versions above decide once and then wait. `agentic/trader.py` looks again ev
 
 `agentic/desk.py` keeps it running day and night on paper: it can hold a trade overnight, follows world markets and headlines, and plans for the next open: [docs/DESK.md](docs/DESK.md). A third paper account buys at-the-money options on the same decisions; with its current size it emptied the account in both long tests: [docs/OPTIONS.md](docs/OPTIONS.md).
 
-Setup and data: [docs/TRADER_SETUP.md](docs/TRADER_SETUP.md). Result files: [docs/results/trader](docs/results/trader).
+Setup and data: [docs/TRADER_SETUP.md](docs/TRADER_SETUP.md). Result files: [docs/trader_reports](docs/trader_reports).
 
 ## Where to look
 

@@ -1,0 +1,81 @@
+{
+ "window": "forward",
+ "days": [
+  "2026-10-15",
+  "2026-12-24"
+ ],
+ "config": {
+  "brain": "trend",
+  "stop_atr": 0.4,
+  "horizon_min": 120,
+  "first_decision_min": 30,
+  "every_min": 5,
+  "last_entry_min": 315,
+  "flat_by_min": 360,
+  "enter_trend": 0.55,
+  "enter_edge_x_cost": 1.0,
+  "exit_trend": -0.75,
+  "exit_reads": 1,
+  "fade_trend": 0.15,
+  "lock_after_r": 0.5,
+  "trail_r": 1.0,
+  "cooldown_min": 15,
+  "max_entries": 3
+ },
+ "managed": {
+  "days": 48,
+  "trades": 58,
+  "days_traded": 48,
+  "win_rate": 0.5,
+  "gross_pnl": 128870,
+  "costs": 55318,
+  "net_pnl": 73552,
+  "mean_r_trade": 0.1375,
+  "mean_r_day": 0.1662,
+  "r_day_95": [
+   -0.0534,
+   0.3862
+  ],
+  "sharpe_day": 0.174,
+  "max_drawdown": -41881,
+  "exits": {
+   "end of day": 31,
+   "the market now clearly points the other way": 14,
+   "tightened stop hit": 9,
+   "stop hit": 4
+  }
+ },
+ "decide_once": {
+  "days": 48,
+  "trades": 48,
+  "days_traded": 48,
+  "win_rate": 0.562,
+  "gross_pnl": 113161,
+  "costs": 45858,
+  "net_pnl": 67303,
+  "mean_r_trade": 0.1506,
+  "mean_r_day": 0.1506,
+  "r_day_95": [
+   -0.0709,
+   0.3812
+  ],
+  "sharpe_day": 0.156,
+  "max_drawdown": -38924,
+  "exits": {
+   "end of day": 35,
+   "stop hit": 13
+  }
+ },
+ "managing_adds": {
+  "r_per_trade": 0.007584214290387424,
+  "r_per_trade_95": [
+   -0.0866,
+   0.0855
+  ]
+ },
+ "shuffled": {
+  "mean_total_r": -6.248591374104453,
+  "total_r": 7.977561107215218,
+  "p": 0.009966777408637873
+ }
+}

@@ -1,0 +1,106 @@
+{
+ "window": "validation",
+ "days": [
+  "2023-12-04",
+  "2024-12-09"
+ ],
+ "config": {
+  "brain": "trend",
+  "stop_atr": 0.4,
+  "horizon_min": 120,
+  "first_decision_min": 30,
+  "every_min": 5,
+  "last_entry_min": 315,
+  "flat_by_min": 360,
+  "enter_trend": 0.55,
+  "enter_edge_x_cost": 1.0,
+  "exit_trend": -0.75,
+  "exit_reads": 1,
+  "fade_trend": 0.15,
+  "lock_after_r": 0.5,
+  "trail_r": 1.0,
+  "cooldown_min": 15,
+  "max_entries": 3
+ },
+ "managed": {
+  "days": 250,
+  "trades": 388,
+  "days_traded": 250,
+  "win_rate": 0.441,
+  "gross_pnl": 190232,
+  "costs": 80049,
+  "net_pnl": 110184,
+  "mean_r_trade": 0.0719,
+  "mean_r_day": 0.1116,
+  "r_day_95": [
+   -0.0245,
+   0.2526
+  ],
+  "sharpe_day": 0.0912,
+  "max_drawdown": -35409,
+  "exits": {
+   "end of day": 202,
+   "stop hit": 66,
+   "the market now clearly points the other way": 65,
+   "tightened stop hit": 50,
+   "the trend has turned against the trade": 5
+  }
+ },
+ "decide_once": {
+  "days": 250,
+  "trades": 250,
+  "days_traded": 250,
+  "win_rate": 0.456,
+  "gross_pnl": 109818,
+  "costs": 51943,
+  "net_pnl": 57875,
+  "mean_r_trade": 0.0436,
+  "mean_r_day": 0.0436,
+  "r_day_95": [
+   -0.0773,
+   0.1781
+  ],
+  "sharpe_day": 0.04,
+  "max_drawdown": -34867,
+  "exits": {
+   "end of day": 164,
+   "stop hit": 86
+  }
+ },
+ "managing_adds": {
+  "r_per_trade": 0.009329339698963652,
+  "r_per_trade_95": [
+   -0.0284,
+   0.044
+  ]
+ },
+ "shuffled": {
+  "mean_total_r": -17.33036891650614,
+  "total_r": 27.911245971482835,
+  "p": 0.013289036544850499
+ },
+ "options": {
+  "days": 250,
+  "trades": 390,
+  "days_traded": 247,
+  "win_rate": 0.372,
+  "gross_pnl": 55491,
+  "costs": 21922,
+  "net_pnl": 33568,
+  "mean_r_trade": 0.0349,
+  "mean_r_day": 0.0544,
+  "r_day_95": [
+   -0.1306,
+   0.2473
+  ],
+  "sharpe_day": 0.0322,
+  "max_drawdown": -28219,
+  "exits": {
+   "end of day": 205,
+   "stop hit": 67,
+   "the market now clearly points the other way": 65,
+   "tightened stop hit": 48,
+   "the trend has turned against the trade": 5
+  }
+ }
+}
