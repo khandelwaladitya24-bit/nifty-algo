@@ -58,3 +58,5 @@ An AI worker that had not written the run program recomputed it with its own cod
 ## What happens next
 
 v4 is closed and is not adjusted to this result. The final test period, 11 December 2024 to 2 July 2026, is still unused.
+
+**Note, 24 December 2026.** The rupee loss assumes that stops are sold at the lowest price of the minute. That was too strict. With stops filled at their price it is about half: on 2021 and 2022, Rs 157 per trade and lot instead of Rs 304. v4 still loses, even without any spread and charges (Rs 61). The verdict does not change, because it rests on index prices.

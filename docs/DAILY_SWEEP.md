@@ -49,6 +49,10 @@ Four AI workers looked for improvements in entry, exit, option cost and in what 
 
 Both changes looked better in all four periods, so they may help a little. But they were picked after looking at the same trades, and even at face value they earn about a quarter of what was needed.
 
+## Checked again, and closed
+
+On 24 December 2026 the version of the exam was recomputed in other ways on the same years. Without its stops the edge disappears, and from 2011 to 2016 it does not pay the cost of a NIFTY future either. The idea is closed.
+
 ## Limits
 
 - The rules can be coded in more than one way. A second programmer who had only the words found about half of the same trades. The result holds for this version only.
