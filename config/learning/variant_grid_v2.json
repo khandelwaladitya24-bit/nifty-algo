@@ -1,0 +1,22 @@
+{"name": "variant_grid_v2", "version": 2,
+ "written": "2026-12-22, before any learning-system run; variant 0 of every v1 family is the unchanged v1 rule",
+ "rule": "each list entry is a parameter override of the family's rulebook in config/agents/; the variant is named <family>#<index>. Never edit an entry: add a new grid version instead.",
+ "families": {
+  "sweep_reclaim_v1": [{}],
+  "orb_twap_v1": [{}, {"or_minutes": 30}, {"target_r": null}, {"or_minutes": 30, "target_r": null}],
+  "noise_band_momentum_v1": [{}, {"lookback_days": 30}],
+  "intraday_momentum_v1": [{}, {"min_abs_return": 0.0}, {"measure_at": "14:45", "min_abs_return": 0.0},
+                           {"measure_at": "10:15"}],
+  "twap_reversion_v1": [{}, {"band_sigma": 2.5}],
+  "gap_fade_v1": [{}, {"gap_atr_mult": 0.3}],
+  "gap_go_v1": [{}, {"gap_atr_mult": 0.3}, {"target_r": null}],
+  "nr_orb_v1": [{}, {"target_r": null}],
+  "ib_breakout_v1": [{}, {"ib_minutes": 30}],
+  "first5_momentum_v1": [{"time_exit": "10:15"}, {"time_exit": "12:00"}, {"time_exit": "15:15"}],
+  "ib_failure_v1": [{}],
+  "oi_flow_v1": [{"theta": 0.03}, {"theta": 0.06}]
+ },
+ "notes": {
+  "intraday_momentum_v1#2": "Baltussen et al. (2021) 'rest of day' version: return from the previous close to 14:45 predicts the last 30 minutes",
+  "orb_twap_v1#2/#3, gap_go_v1#2, nr_orb_v1#1": "no target: ride to the time exit (trend-following exits)"
+ }}

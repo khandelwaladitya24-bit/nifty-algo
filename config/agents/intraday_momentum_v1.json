@@ -1,0 +1,5 @@
+{"name": "intraday_momentum_v1", "version": 1, "id": "S4",
+ "description": "Return from the previous close to the 09:45 close predicts the late-session return. If |r| >= 0.20%, enter in its direction at the 14:45 bar close, exit 15:15. Disaster stop 0.40% from entry.",
+ "evidence": "Gao, Han, Li & Zhou (2018) JFE (SPY); Baltussen, Da, Lammers & Martens (2021) JFE, 16 markets. No NIFTY-specific study found.",
+ "params": {"measure_at": "09:45", "min_abs_return": 0.002, "enter_at": "14:45", "stop_frac": 0.004,
+            "target_r": null, "time_exit": "15:15"}}

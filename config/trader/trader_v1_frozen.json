@@ -1,0 +1,216 @@
+{
+ "written": "2026-12-24 23:45",
+ "grid_hash": "3f894c44ef24b648",
+ "configurations_tried": 16,
+ "config": {
+  "brain": "ridge",
+  "stop_atr": 0.4,
+  "horizon_min": 120,
+  "first_decision_min": 30,
+  "every_min": 5,
+  "last_entry_min": 315,
+  "flat_by_min": 360,
+  "enter_trend": 0.55,
+  "enter_edge_x_cost": 1.0,
+  "exit_trend": -0.15,
+  "fade_trend": 0.15,
+  "lock_after_r": 0.5,
+  "trail_r": 1.0,
+  "stall_min": 60,
+  "stall_r": 0.25,
+  "cooldown_min": 15,
+  "max_entries": 3
+ },
+ "dev": {
+  "days": 372,
+  "trades": 327,
+  "days_traded": 221,
+  "win_rate": 0.391,
+  "gross_pnl": 91067,
+  "costs": 64778,
+  "net_pnl": 26289,
+  "mean_r_trade": 0.0142,
+  "mean_r_day": 0.0125,
+  "r_day_95": [
+   -0.0494,
+   0.0776
+  ],
+  "sharpe_day": 0.0191,
+  "max_drawdown": -33916,
+  "exits": {
+   "end of day": 122,
+   "no progress": 95,
+   "the reason for the trade is gone": 81,
+   "stop hit": 26,
+   "tightened stop hit": 3
+  }
+ },
+ "dev_decide_once": {
+  "days": 372,
+  "trades": 221,
+  "days_traded": 221,
+  "win_rate": 0.48,
+  "gross_pnl": 81780,
+  "costs": 44077,
+  "net_pnl": 37703,
+  "mean_r_trade": 0.0299,
+  "mean_r_day": 0.0178,
+  "r_day_95": [
+   -0.0592,
+   0.0903
+  ],
+  "sharpe_day": 0.0244,
+  "max_drawdown": -50108,
+  "exits": {
+   "end of day": 159,
+   "stop hit": 62
+  }
+ },
+ "dev_managing_adds_r": -0.02604177003763296,
+ "all_dev": [
+  {
+   "brain": "trend",
+   "stop_atr": 0.25,
+   "horizon_min": 60,
+   "trades": 909,
+   "net_pnl": -45929,
+   "sharpe_day": -0.0243,
+   "managing_adds_r": -0.06507968233106975
+  },
+  {
+   "brain": "trend",
+   "stop_atr": 0.25,
+   "horizon_min": 120,
+   "trades": 909,
+   "net_pnl": -45929,
+   "sharpe_day": -0.0243,
+   "managing_adds_r": -0.06507968233106975
+  },
+  {
+   "brain": "trend",
+   "stop_atr": 0.4,
+   "horizon_min": 60,
+   "trades": 906,
+   "net_pnl": -43333,
+   "sharpe_day": -0.0238,
+   "managing_adds_r": -0.040065412511113584
+  },
+  {
+   "brain": "trend",
+   "stop_atr": 0.4,
+   "horizon_min": 120,
+   "trades": 906,
+   "net_pnl": -43333,
+   "sharpe_day": -0.0238,
+   "managing_adds_r": -0.040065412511113584
+  },
+  {
+   "brain": "ridge",
+   "stop_atr": 0.25,
+   "horizon_min": 60,
+   "trades": 195,
+   "net_pnl": 6549,
+   "sharpe_day": 0.0062,
+   "managing_adds_r": -0.06341779773007242
+  },
+  {
+   "brain": "ridge",
+   "stop_atr": 0.25,
+   "horizon_min": 120,
+   "trades": 323,
+   "net_pnl": 6837,
+   "sharpe_day": 0.0017,
+   "managing_adds_r": -0.0434270343437496
+  },
+  {
+   "brain": "ridge",
+   "stop_atr": 0.4,
+   "horizon_min": 60,
+   "trades": 198,
+   "net_pnl": -21260,
+   "sharpe_day": -0.0291,
+   "managing_adds_r": -0.05910571533907746
+  },
+  {
+   "brain": "ridge",
+   "stop_atr": 0.4,
+   "horizon_min": 120,
+   "trades": 327,
+   "net_pnl": 26289,
+   "sharpe_day": 0.0191,
+   "managing_adds_r": -0.02604177003763296
+  },
+  {
+   "brain": "gbm",
+   "stop_atr": 0.25,
+   "horizon_min": 60,
+   "trades": 170,
+   "net_pnl": -80517,
+   "sharpe_day": -0.0953,
+   "managing_adds_r": 0.023622675225406876
+  },
+  {
+   "brain": "gbm",
+   "stop_atr": 0.25,
+   "horizon_min": 120,
+   "trades": 293,
+   "net_pnl": -19799,
+   "sharpe_day": -0.0187,
+   "managing_adds_r": -0.014488178211697641
+  },
+  {
+   "brain": "gbm",
+   "stop_atr": 0.4,
+   "horizon_min": 60,
+   "trades": 164,
+   "net_pnl": -78494,
+   "sharpe_day": -0.0859,
+   "managing_adds_r": -0.009684744867965849
+  },
+  {
+   "brain": "gbm",
+   "stop_atr": 0.4,
+   "horizon_min": 120,
+   "trades": 293,
+   "net_pnl": -10946,
+   "sharpe_day": -0.0095,
+   "managing_adds_r": -0.02992839054557008
+  },
+  {
+   "brain": "trend+ridge",
+   "stop_atr": 0.25,
+   "horizon_min": 60,
+   "trades": 829,
+   "net_pnl": -84239,
+   "sharpe_day": -0.0519,
+   "managing_adds_r": -0.08328370831409629
+  },
+  {
+   "brain": "trend+ridge",
+   "stop_atr": 0.25,
+   "horizon_min": 120,
+   "trades": 784,
+   "net_pnl": -41613,
+   "sharpe_day": -0.0216,
+   "managing_adds_r": -0.0962091290725576
+  },
+  {
+   "brain": "trend+ridge",
+   "stop_atr": 0.4,
+   "horizon_min": 60,
+   "trades": 834,
+   "net_pnl": -107052,
+   "sharpe_day": -0.0722,
+   "managing_adds_r": -0.03938449534548937
+  },
+  {
+   "brain": "trend+ridge",
+   "stop_atr": 0.4,
+   "horizon_min": 120,
+   "trades": 789,
+   "net_pnl": -53906,
+   "sharpe_day": -0.0317,
+   "managing_adds_r": -0.06125109589555447
+  }
+ ]
+}

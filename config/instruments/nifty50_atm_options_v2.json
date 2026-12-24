@@ -1,0 +1,54 @@
+{
+ "name": "NIFTY50_ATM_OPTIONS_V2",
+ "description": "Signals on NIFTY 50 spot 1-minute bars; each trade buys 1 lot of the ATM weekly option (CE for longs, PE for shorts). Paper only.",
+ "timezone": "Asia/Kolkata",
+ "session": {
+  "open": "09:15",
+  "close": "15:30",
+  "last_new_entry": "14:45",
+  "square_off": "15:15",
+  "min_bars_per_day": 300
+ },
+ "signal_series": {
+  "loader": "hf_parquet",
+  "path": "data/hf/index/NIFTY.parquet",
+  "has_volume": false,
+  "timestamp": "bar start, IST"
+ },
+ "vehicle": {
+  "type": "atm_option",
+  "options_path": "data/hf/options/NIFTY",
+  "strike_step": 50,
+  "expiry_rule": "nearest expiry present in the data; on its expiry day the next one",
+  "max_days_to_expiry": 9,
+  "lot_size": "algo.reference.lot_size_rule (dated, by trade date / expiry)",
+  "lots": 1,
+  "tick": 0.05,
+  "min_premium": 20,
+  "max_premium": 600,
+  "planned_loss_delta": 0.5,
+  "fill_model": "minute_conservative: entry in the next minute at the ask of max(decision-minute close, next-minute open) + entry_extra_ticks; stop exits at the minute's LOW minus half spread minus stop_extra_ticks; target and time exits at the minute's close minus half spread",
+  "spread": {
+   "rel": 0.002,
+   "min": 0.1,
+   "entry_extra_ticks": 2,
+   "stop_extra_ticks": 2
+  },
+  "exit_quote_max_age_min": 5
+ },
+ "costs": {
+  "model": "algo.costs.CostModel",
+  "dated": true,
+  "brokerage_per_order": 20.0
+ },
+ "account": {
+  "name": "paper",
+  "currency": "INR",
+  "capital": 200000,
+  "real_money": false,
+  "daily_loss_limit": 6000,
+  "max_premium_outlay": 30000,
+  "max_open_positions": 1
+ },
+ "oi_flow_path": "data/derived/NIFTY_oi_flow.csv"
+}

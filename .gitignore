@@ -5,3 +5,4 @@ KILL
 .env
 __pycache__/
 .venv/
+data/

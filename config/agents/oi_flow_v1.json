@@ -1,0 +1,4 @@
+{"name": "oi_flow_v1", "version": 1, "id": "N3",
+ "description": "Option open-interest flow in the first half hour, nearest weekly expiry, strikes within +/-2.5% of the open: flow = [(put OI 09:45 - put OI 09:16) - (call OI 09:45 - call OI 09:16)] / (put + call OI at 09:16). flow >= theta -> long (net put writing = support), flow <= -theta -> short, at the 09:45 bar close. Disaster stop 0.4%; no target; exit at time_exit. Needs the instrument's oi_flow_path (built by agentic/derive_oi.py from the option candles).",
+ "evidence": "Fodor, Krieger & Doran (2011) and Pan & Poteshman (2006): option open interest / volume carries information about future returns (US). A Nifty working paper (2014-2020) on max-OI strikes predicting the next close; no peer-reviewed intraday test on NIFTY.",
+ "params": {"theta": 0.03, "stop_frac": 0.004, "time_exit": "15:15"}}

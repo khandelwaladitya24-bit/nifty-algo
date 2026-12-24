@@ -1,0 +1,5 @@
+{"name": "orb_twap_v1", "version": 1, "id": "S2",
+ "description": "15-minute opening range breakout confirmed on a 5M close beyond the range by 0.10 x ATR14 (1M, Wilder) and on the right side of the session TWAP. First signal of the day only.",
+ "evidence": "Zarattini & Aziz (2023) ORB on US stocks; the ORB-VWAP guide in docs/source. The spot index has no volume, so session TWAP (mean typical price) replaces VWAP: a labelled substitute.",
+ "params": {"or_minutes": 15, "atr_period": 14, "atr_buffer": 0.10, "entry_from": "09:30", "entry_until": "14:30",
+            "stop": "opening-range midpoint", "target_r": 2.0, "time_exit": "15:15"}}

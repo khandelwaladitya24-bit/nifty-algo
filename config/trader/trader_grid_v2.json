@@ -1,0 +1,70 @@
+{
+ "name": "trader_v2",
+ "written": "2026-12-24, after v1's dev run, before validation or forward was opened",
+ "question": "Does an agent that re-decides every 5 minutes (stand aside / enter / hold / tighten / exit / reverse) beat one that decides once and waits for a stop or 15:15?",
+ "data": {
+  "dev": [
+   "2021-05-24",
+   "2023-12-01"
+  ],
+  "dev_trade_from": "2022-06-01",
+  "validation": [
+   "2023-12-04",
+   "2024-12-09"
+  ],
+  "forward": [
+   "2026-09-24",
+   "2026-12-24"
+  ],
+  "never_loaded": "2017-2020 and 2024-12-10 to 2026-07-02 (sealed by V2)"
+ },
+ "grid": {
+  "brain": [
+   "trend",
+   "ridge",
+   "trend+ridge"
+  ],
+  "stop_atr": [
+   0.25,
+   0.4
+  ],
+  "horizon_min": [
+   120
+  ],
+  "exit_rule": [
+   {
+    "exit_trend": -0.55,
+    "exit_reads": 1
+   },
+   {
+    "exit_trend": -0.55,
+    "exit_reads": 3
+   },
+   {
+    "exit_trend": -0.75,
+    "exit_reads": 1
+   }
+  ]
+ },
+ "fixed": {
+  "first_decision_min": 30,
+  "every_min": 5,
+  "last_entry_min": 315,
+  "flat_by_min": 360,
+  "enter_trend": 0.55,
+  "enter_edge_x_cost": 1.0,
+  "fade_trend": 0.15,
+  "lock_after_r": 0.5,
+  "trail_r": 1.0,
+  "cooldown_min": 15,
+  "max_entries": 3
+ },
+ "pick_rule": "highest Sharpe of daily net R on dev with at least 60 trades",
+ "pass_mark": {
+  "managing": "mean over trades of (managed R - R of the same entry left alone), 95% day-block interval above zero on validation",
+  "profit": "validation net R per day, 95% day-block interval above zero AND p < 0.05 against 300 runs with the views shuffled between days"
+ },
+ "runs": "validation and forward are each opened once for the frozen configuration",
+ "why_v2": "On dev, v1's eager exits (mild doubt, no progress) made 15 of 16 configurations worse than leaving trades alone; reacting to clear reversals and locking profit did not. v2 ignores mild doubt and needs clear, repeated evidence. This lesson comes from dev, so dev results of v2 are flattered.",
+ "configurations_tried_before": 16
+}

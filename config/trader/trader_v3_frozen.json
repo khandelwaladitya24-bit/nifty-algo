@@ -1,0 +1,87 @@
+{
+ "written": "2026-12-24 23:58",
+ "grid_hash": "3f077861b913f2d5",
+ "config": {
+  "brain": "trend",
+  "stop_atr": 0.4,
+  "horizon_min": 120,
+  "first_decision_min": 30,
+  "every_min": 5,
+  "last_entry_min": 315,
+  "flat_by_min": 360,
+  "enter_trend": 0.55,
+  "enter_edge_x_cost": 1.0,
+  "exit_trend": -0.75,
+  "exit_reads": 1,
+  "fade_trend": 0.15,
+  "lock_after_r": 0.5,
+  "trail_r": 1.0,
+  "cooldown_min": 15,
+  "max_entries": 3,
+  "carry": "trend_long",
+  "at_open": "exit",
+  "carry_trend": 0.55,
+  "night_cut_pct": 0.3
+ },
+ "dev": {
+  "with_carry": {
+   "days": 372,
+   "trades": 549,
+   "days_traded": 340,
+   "win_rate": 0.454,
+   "gross_pnl": 301318,
+   "costs": 115546,
+   "net_pnl": 185771,
+   "mean_r_trade": 0.092,
+   "mean_r_day": 0.1358,
+   "r_day_95": [
+    0.0354,
+    0.2375
+   ],
+   "sharpe_day": 0.1168,
+   "max_drawdown": -28900,
+   "exits": {
+    "end of day": 134,
+    "the market now clearly points the other way": 120,
+    "overnight trade closed at the open": 74,
+    "tightened stop hit": 74,
+    "end of day, trend too weak to hold overnight": 71,
+    "stop hit": 66,
+    "the trend has turned against the trade": 10
+   }
+  },
+  "without": {
+   "days": 372,
+   "trades": 547,
+   "days_traded": 372,
+   "win_rate": 0.463,
+   "gross_pnl": 211372,
+   "costs": 115127,
+   "net_pnl": 96245,
+   "mean_r_trade": 0.0463,
+   "mean_r_day": 0.0681,
+   "r_day_95": [
+    -0.0249,
+    0.1615
+   ],
+   "sharpe_day": 0.0638,
+   "max_drawdown": -39439,
+   "exits": {
+    "end of day": 279,
+    "the market now clearly points the other way": 120,
+    "tightened stop hit": 74,
+    "stop hit": 65,
+    "the trend has turned against the trade": 9
+   }
+  },
+  "carried": 74,
+  "carried_net": 361539,
+  "worst_carried": -3901,
+  "adds_r_day": 0.0677,
+  "adds_r_day_95": [
+   0.013,
+   0.124
+  ]
+ },
+ "configurations_tried": 40
+}

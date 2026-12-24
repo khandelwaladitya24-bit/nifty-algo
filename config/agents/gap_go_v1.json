@@ -1,0 +1,5 @@
+{"name": "gap_go_v1", "version": 1, "id": "S6b",
+ "description": "Opening gap |open - prev close| > 0.5 x daily ATR14. If the first 15-minute bar extends the gap (close > open on a gap up), go with it at 09:30. Stop = the first 15-minute opposite extreme - 2 points; target 2R.",
+ "evidence": "Practitioner. Pre-declared together with gap_fade_v1.",
+ "params": {"gap_atr_mult": 0.5, "atr_days": 14, "first_bar_minutes": 15, "stop_buffer_points": 2.0,
+            "min_r_points": 5.0, "target_r": 2.0, "time_exit": "15:15"}}

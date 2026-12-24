@@ -1,0 +1,4 @@
+{"name": "ib_breakout_v1", "version": 1, "id": "S10",
+ "description": "Initial balance = high/low of 09:15-10:15. First 5M close beyond it between 10:15 and 13:30 -> go with it. Stop = IB midpoint; target = the IB edge + 1.0 x IB width (a 100% range extension).",
+ "evidence": "Market Profile (Steidlmayer, CBOT); extension statistics are vendor claims on US futures only.",
+ "params": {"ib_minutes": 60, "entry_until": "13:30", "extension": 1.0, "min_r_points": 5.0, "time_exit": "15:15"}}

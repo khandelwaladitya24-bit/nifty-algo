@@ -1,0 +1,4 @@
+{"name": "first5_momentum_v1", "version": 1, "id": "N1",
+ "description": "Direction of the first 5-minute candle (09:15-09:19). If |close - open| >= 3 points, enter in its direction at the 09:20 bar close. Stop = the candle's opposite extreme -/+ 1 point. No target; exit at time_exit.",
+ "evidence": "A 2026 replication of the ORB literature on five US index futures found a small first-5-minute directional edge that survived out of sample gross of costs (MQL5 blog / 'Backtests, Not Signals'); intraday momentum literature (Gao et al. 2018). Practitioner-level evidence.",
+ "params": {"min_body_points": 3.0, "stop_buffer_points": 1.0, "time_exit": "15:15"}}

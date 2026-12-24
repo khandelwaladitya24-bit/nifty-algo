@@ -1,0 +1,95 @@
+{
+ "name": "NIFTY50_FUTURES",
+ "description": "NIFTY near-month futures, 1 lot, signals on spot; fills on spot + 0 basis (the 2021-26 dataset has no futures bars). Paper only.",
+ "timezone": "Asia/Kolkata",
+ "session": {
+  "open": "09:15",
+  "close": "15:30",
+  "last_new_entry": "14:45",
+  "square_off": "15:15",
+  "min_bars_per_day": 300
+ },
+ "point_scale": 1.0,
+ "signal_series": {
+  "loader": "parquet",
+  "path": "data/hf/index/NIFTY.parquet",
+  "has_volume": false,
+  "timestamp": "bar start, IST"
+ },
+ "vehicle": {
+  "type": "futures",
+  "lots": 1,
+  "slippage_points": 0.5,
+  "stop_extra_points": 1.0,
+  "fill_model": "entry at the next minute's open + slippage; stop at the stop level (or the open if it gapped through) - slippage - stop_extra; target at the level; time exits at the minute's close - slippage. With a separate futures price series, levels are shifted by the basis observed at entry.",
+  "lot_table": [
+   [
+    "2000-01-01",
+    75
+   ],
+   [
+    "2021-07-30",
+    50
+   ],
+   [
+    "2024-04-26",
+    25
+   ],
+   [
+    "2025-01-01",
+    75
+   ],
+   [
+    "2026-01-06",
+    65
+   ]
+  ],
+  "quantity": null,
+  "price_path": null
+ },
+ "costs": {
+  "model": "futures_dated",
+  "brokerage_per_order": 20.0,
+  "stt_sell": [
+   [
+    "2000-01-01",
+    0.0001
+   ],
+   [
+    "2023-04-01",
+    0.000125
+   ],
+   [
+    "2024-10-01",
+    0.0002
+   ],
+   [
+    "2026-04-01",
+    0.0005
+   ]
+  ],
+  "exchange_txn": [
+   [
+    "2000-01-01",
+    1.9e-05
+   ],
+   [
+    "2024-10-01",
+    1.73e-05
+   ]
+  ],
+  "sebi_per_crore": 10.0,
+  "stamp_buy": 2e-05,
+  "gst": 0.18,
+  "verified": "no: STT dates from Budget 2023/2024/2026 coverage (Business Today, Business Standard); exchange fee from broker pages. Check against NSE circulars before any live use"
+ },
+ "account": {
+  "name": "paper",
+  "currency": "INR",
+  "capital": 200000,
+  "real_money": false,
+  "daily_loss_limit": 6000,
+  "max_open_positions": 1
+ },
+ "oi_flow_path": "data/derived/NIFTY_oi_flow.csv"
+}

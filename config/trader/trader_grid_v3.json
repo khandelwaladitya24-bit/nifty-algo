@@ -1,0 +1,34 @@
+{
+ "name": "trader_v3_overnight",
+ "written": "2026-12-25, before any run of the carry rules; exploration used dev days only",
+ "core": "config/trader/trader_v2_frozen.json, unchanged",
+ "question": "Should the agent be free to hold a trade past 15:15 and decide at the next open, knowing what the world did overnight?",
+ "seen_before_writing": "On dev, the night's world markets explain the opening gap (correlation 0.71) but nothing after the open (0.01). NIFTY rose overnight on average, so trend longs gained and trend shorts lost.",
+ "grid": {
+  "carry": [
+   "never",
+   "trend",
+   "trend_long"
+  ],
+  "at_open": [
+   "exit",
+   "manage",
+   "night"
+  ]
+ },
+ "fixed": {
+  "carry_trend": 0.55,
+  "night_cut_pct": 0.3
+ },
+ "meaning": {
+  "trend": "hold overnight if the last trend score is at least carry_trend in the trade's favour",
+  "trend_long": "the same, longs only",
+  "exit": "close at the open",
+  "manage": "keep, and manage as any trade",
+  "night": "as manage, but close at the open if the night's world markets point at least night_cut_pct against it"
+ },
+ "pick_rule": "highest Sharpe of daily net R on dev; never carrying is one of the candidates",
+ "pass_mark": "validation: daily net R minus the same agent without carrying, 95% day-block interval above zero",
+ "warning": "validation and forward were already opened for v2, so this is a second look at them: weaker evidence. Only days after 24 Dec 2026 are fresh.",
+ "configurations_tried_before": 34
+}

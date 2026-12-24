@@ -1,0 +1,10 @@
+{
+ "written": "2026-12-25",
+ "decided_by": "the owner, after the research rule had picked itm_steps 2",
+ "choice": {
+  "itm_steps": 0,
+  "expiry_min_days": 1
+ },
+ "why": "Owner's instruction: buy at-the-money options only. Of the two at-the-money choices on dev, the nearest expiry lost less (-13,620 against -16,015).",
+ "warning": "Not the best choice on dev, and the at-the-money option was already run once on validation (+33,568)."
+}

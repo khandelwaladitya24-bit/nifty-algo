@@ -1,0 +1,5 @@
+{"name": "nr_orb_v1", "version": 1, "id": "S9",
+ "description": "Crabel compression breakout: only on days after an NR7 day (yesterday's range is the smallest of the last 7) or an NR4 inside day. Stretch = mean over the previous 10 sessions of min(high - open, open - low). First 1M close beyond open +/- stretch between 09:16 and 11:30 -> go with it. Stop = the day's open; target 2R.",
+ "evidence": "Crabel (1990), Day Trading with Short Term Price Patterns and Opening Range Breakout; later practitioner backtests (Oxfordstrat). No peer-reviewed test found.",
+ "params": {"nr_long": 7, "nr_short": 4, "stretch_days": 10, "entry_until": "11:30", "min_r_points": 5.0,
+            "target_r": 2.0, "time_exit": "15:15"}}

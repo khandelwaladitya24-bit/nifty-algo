@@ -1,0 +1,5 @@
+{"name": "ib_failure_v1", "version": 1, "id": "N2",
+ "description": "Failed initial-balance breakout: after 10:15 a 5M close beyond the 60-minute IB arms the setup; a 1M close back inside the IB within 15 minutes -> fade toward the IB midpoint. Stop = the break's extreme +/- 2 points. Entries until 13:30. One per day. The pre-declared opposite of ib_breakout_v1.",
+ "evidence": "Market Profile 'failed auction' idea; Raschke & Connors (1995) 'Turtle Soup' false-breakout fade. Practitioner only.",
+ "params": {"ib_minutes": 60, "reentry_within_min": 15, "stop_buffer_points": 2.0, "entry_until": "13:30",
+            "min_r_points": 5.0, "time_exit": "15:15"}}
