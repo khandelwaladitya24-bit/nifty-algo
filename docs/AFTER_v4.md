@@ -16,7 +16,7 @@ Rules and pass marks were written down before each run, and each was run once. T
 | Average before costs | +0.05 R |
 | Edge over random entries (95% interval) | +0.03 R (-0.13 to +0.18) |
 | Average after option costs | -0.15 R |
-| Trades that reached 2 R or more | 34% |
+| Trades that reached 2 R or more | 33% |
 
 Wider stops did cut the cost, from about 0.35 to 0.20 R a trade. The entries were still no better than random.
 
@@ -50,7 +50,7 @@ Changing a bot again and again on the same two years until it shows a profit alw
 | Different versions with at least 225 trades | 551,568 |
 | Versions above zero after option costs | 0.3% |
 | Typical version (median), after costs | -0.24 R a trade |
-| Versions with 700 or more trades above zero after costs | 0 of 65,691 |
+| Versions with 700 or more trades above zero after costs | 2 of 65,691, both under +0.05 R |
 | Best version | 238 trades, +0.26 R a trade after costs |
 | Its score, and the score needed to beat luck | 1.90, and 2.76 |
 | Chance that a search among useless versions does at least as well | 43% |
@@ -66,6 +66,10 @@ v8 is v6 with one more rule about worn-out zones. It is only run on the days of 
 - **2 January 2023 to 9 December 2024** is not fresh any more: v1 to v4 were judged on it. The search did not touch it.
 - **2017 to 2020**, 1-minute index data: checked for quality only. No rule has been run on it. It is kept for v5.
 - **11 December 2024 to 2 July 2026:** the final test, once.
+
+## Corrections
+
+24 December 2026: this page first said that 0 of 65,691 versions with 700 or more trades were above zero. That came from a rounded percentage; it is 2. For v6 it said 34% instead of 33%. No verdict changes.
 
 ## Checks
 
