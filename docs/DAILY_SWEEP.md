@@ -29,7 +29,7 @@ A pass needed the lower limit of the edge above the cost and at least 3 R a year
 
 - **NIFTY alone:** +0.08 R on 149 trades, too few to say anything by itself.
 - **The edge shrank:** +0.12 R in 2005 to 2010, +0.04 R in 2011 to 2016.
-- **The sweep alone shows nothing.** Without the trend filter and the trailing stop the edge was -0.02 R in both periods. The edge may belong to the trend, not to the sweep.
+- **The sweep alone shows nothing.** Without the trend filter and the trailing stop the edge was -0.02 R in both periods. The trend alone does not explain it either: a later count on the same years, against random days in the same trend, still gave an edge of about 0.05 to 0.1 R. It takes both, the sweep and the trend.
 
 ## Limits
 
