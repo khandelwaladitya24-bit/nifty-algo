@@ -30,7 +30,7 @@ R is the result of a trade divided by the risk planned for it. Results are befor
 - **Rules before results.** Each version was written down, tagged in git and given a fingerprint before it was run. For v2 and v3 the rules, and for v4 their fingerprint and the pass mark, were on GitHub first. After the run, nothing in that version could change.
 - **Compared with luck.** Every trade is matched with 1,000 random entries with the same direction, stop and target, at a similar time of day.
 - **Stricter with every try.** v1 had to clear a 5% error rate, v2 2.5%, v3 1.67% and v4 1.25%, because they share the same data.
-- **A test period that is still sealed.** 11 Dec 2024 to 2 Jul 2026 can be run once in total, and only after a version passes the first gate. None did, so it has never been used.
+- **A test period that is still sealed.** 11 Dec 2024 to 2 Jul 2026 (the window starts on 10 Dec in `config/`, and its first day is left out as a gap) can be run once in total, and only after a version passes the first gate. None did, so it has never been used.
 - **Checked twice.** A second program, written from the rulebook text, gives the same trades for v2, v3 and v4. There are 222 automated tests, including tests that no signal uses future prices.
 
 ## What I learned

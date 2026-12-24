@@ -78,7 +78,7 @@ def write_report(engine, out_dir: str, label: str) -> str:
 
     L = [f"# Replay report -- profile `{p.name}`\n",
          f"Data: {label}. Capital Rs {p.capital:,.0f}; categories allowed: {', '.join(p.allowed_categories)}; "
-         f"risk/trade {p.risk_per_trade:.1%}; daily loss limit {p.daily_loss_limit:.1%}; max lots {p.max_lots}.\n",
+         f"risk/trade {p.risk_per_trade:.2%}; daily loss limit {p.daily_loss_limit:.2%}; max lots {p.max_lots}.\n",
          "Option prices in replay come from a MODEL unless you supplied real option data. Treat P&L as a test "
          "of the machinery, not of the edge.\n",
          "## Account\n", _md(pd.DataFrame([stats])) if stats else "_no days_\n",

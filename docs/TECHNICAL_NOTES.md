@@ -115,6 +115,8 @@ entry reference, trades per day), r3 keeps r2's, the ones the engine and Stage 1
 
 ### What the paper limits mean in practice
 
+**Two different things are called "paper".** The rulebook's paper account (0.25% a trade, 0.5% a day, 1 lot) is what counts for a forward test, and `--profile buy_only` uses the same limits. `--profile paper` in `algo.run` is an older demo profile with 1.5% a trade, 4% a day and 2 lots. It only shows that the engine works.
+
 At 0.25% of Rs 2,00,000 the planned loss per trade is capped at Rs 500. One lot is 65
 units, and the full-revaluation planned loss of an ATM lot is usually more than that,
 even at a short stop. On the synthetic rehearsal only 2 of the 15 validation and test
