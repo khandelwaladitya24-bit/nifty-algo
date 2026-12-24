@@ -19,7 +19,7 @@ The idea is a "liquidity sweep": NIFTY dips through a support or resistance zone
 | [v6](docs/AFTER_v4.md) | The same idea, only with the trend, with wider stops, on 2021 and 2022 | 363 | +0.05 R | +0.03 R | Closed |
 | [v7](docs/AFTER_v4.md) | Buy a call and a put in the morning, sell both at 15:00, on 2021 and 2022 | 380 days | -1.6% of the premium | not compared | Closed |
 | [Big search](docs/AFTER_v4.md#the-big-search) | 551,568 combinations of entry, selection, stop and exit, on 2021 and 2022 | 238 (best one) | 99.7% lost after costs | best one no better than luck | Closed |
-| [Daily candles](docs/DAILY_SWEEP.md) | The setup on daily candles of 16 indices, trailing stop, held up to 3 days, exam on 2005 to 2016 | 2,991 | +0.14 R | +0.08 R | Not shown: the edge barely covers the option's cost |
+| [Daily candles](docs/DAILY_SWEEP.md) | The setup on daily candles of 16 indices, trailing stop, held up to 3 days, exam on 2005 to 2016 | 2,991 | +0.14 R | +0.08 R | Not shown: the edge barely covers the option's cost. One more round of changes did not help enough |
 
 v5 is kept for a version built from my replay trades (see below).
 
