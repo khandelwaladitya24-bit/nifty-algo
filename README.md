@@ -50,7 +50,9 @@ This is paper trading only. The code refuses live orders.
 
 The versions above decide once and then wait. `agentic/trader.py` looks again every 5 minutes and can stand aside, enter, hold, tighten the stop, exit or reverse. On two periods it had not been tuned on it made a paper profit, but it **missed the pass mark written beforehand**: promising, not proven. Results, limits and commands: [docs/TRADER.md](docs/TRADER.md).
 
-`agentic/desk.py` keeps it running day and night on paper: it can hold a trade overnight, follows world markets and headlines, and plans for the next open: [docs/DESK.md](docs/DESK.md). A third paper account buys at-the-money options on the same decisions; it is weaker than futures so far: [docs/OPTIONS.md](docs/OPTIONS.md).
+`agentic/desk.py` keeps it running day and night on paper: it can hold a trade overnight, follows world markets and headlines, and plans for the next open: [docs/DESK.md](docs/DESK.md). A third paper account buys at-the-money options on the same decisions; with its current size it emptied the account in both long tests: [docs/OPTIONS.md](docs/OPTIONS.md).
+
+Setup and data: [docs/TRADER_SETUP.md](docs/TRADER_SETUP.md). Result files: [docs/results/trader](docs/results/trader).
 
 ## Where to look
 
