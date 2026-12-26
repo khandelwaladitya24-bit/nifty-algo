@@ -216,7 +216,7 @@ def _measure(choices, cfgs, cache, chain, market, view, days) -> tuple[list[dict
         out.append(dict(choice=choice, trades=len(whole), win_rate=round(float((whole.net > 0).mean()), 3), net_pnl=r["net_pnl"], costs=r["costs"],
                         rs_day=round(float(rs.mean()), 1), rs_day_95=T.interval(rs), rs_sharpe_day=round(float(rs.mean() / rs.std()), 4), halves=halves,
                         max_drawdown=r["max_drawdown"], avg_win=round(float(w.mean())), avg_loss=round(float(l.mean())),
-                        worst_day=round(float(rs.min())), avg_lots=round(float((whole.qty / [b.contract_lot(d) for d, _ in whole.index]).mean()), 2),
+                        worst_day=round(float(rs.min())), ten_worst_days=round(float(np.sort(rs)[:10].mean())), avg_lots=round(float((whole.qty / [b.contract_lot(d) for d, _ in whole.index]).mean()), 2),
                         without_best_5_days=round(float(np.sort(rs)[:-5].sum())), worst_trade=round(float(whole.net.min())),
                         avg_planned_risk=round(float(whole.risk.mean())), lowest_balance=round(200_000 + float(min(0, np.cumsum(rs).min()))),
                         last_balance=round(200_000 + float(rs.sum())), exits=r["exits"], not_filled=missed))

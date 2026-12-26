@@ -17,7 +17,7 @@ import copy
 import json
 import os
 import time as _time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime, timedelta
 
 import numpy as np
@@ -68,6 +68,8 @@ class Config:
     half_r: float | None = None    # sell half there, and move the stop of the rest to break-even
     trail_always: bool = False     # let the stop follow the best close at every decision, not only when the push fades
     with_days: int | None = None   # trade only on the side of this many days' mean close
+    premium_stop: float | None = None      # options: also sell once the option's own price has fallen by this share
+    premium_trail: bool = False            # measure that fall from the option's best close, not from the buy price
 
     @property
     def slots(self) -> range:
@@ -78,11 +80,13 @@ class Config:
         if self.carry == "never":      # the same agent as v2: same key, so its exams stay used up
             for k in ("carry", "at_open", "carry_trend", "night_cut_pct"):
                 d.pop(k)
-        for k in ("target_r", "half_r", "with_days"):
+        for k in ("target_r", "half_r", "with_days", "premium_stop"):
             if d[k] is None:
                 d.pop(k)
         if not self.trail_always:
             d.pop("trail_always")
+        if not self.premium_trail:
+            d.pop("premium_trail")
         return canonical_hash(d)
 
 
@@ -239,6 +243,8 @@ def run_day(market: Market, i: int, views: pd.DataFrame, cfg: Config, broker: Pa
                         log("NOT_FILLED", s.ts[j], reason=miss)
                 else:
                     pos = dict(p=cand, best=0.0, against=0, held=False)
+                    if cfg.premium_stop and broker.kind == "atm_option":
+                        pos["floor"] = cand.entry_price * (1 - cfg.premium_stop)
                     entries += 1
                     if log:
                         opt = {} if broker.kind != "atm_option" else dict(
@@ -248,8 +254,11 @@ def run_day(market: Market, i: int, views: pd.DataFrame, cfg: Config, broker: Pa
         if pos is not None:
             c = pos["p"]
             d, R = c.proposal.direction, c.proposal.r_points
+            bar = broker.option_bar(s, c, j) if "floor" in pos else None
             if (s.l[j] <= c.stop) if d == 1 else (s.h[j] >= c.stop):
                 close(j, "stop", "stop hit" if c.stop_level is None else "tightened stop hit")
+            elif bar is not None and bar.low <= pos["floor"]:
+                close(j, "premium", "option price stop hit")
             elif cfg.target_r and (s.h[j] >= c.proposal.spot_target if d == 1 else s.l[j] <= c.proposal.spot_target):
                 close(j, "target", "target reached")
             elif s.minute[j] + 1 >= cfg.flat_by_min and not pos["held"]:
@@ -267,6 +276,8 @@ def run_day(market: Market, i: int, views: pd.DataFrame, cfg: Config, broker: Pa
                     pos["halved"] = True
                     take_half(j)
                 pos["best"] = max(pos["best"], (s.c[j] - c.proposal.spot_ref) * d / R)
+                if bar is not None and cfg.premium_trail:
+                    pos["floor"] = max(pos["floor"], float(bar.close) * (1 - cfg.premium_stop))
         if j not in by_k or (only_first and entries):
             continue
         v = by_k[j]
@@ -417,6 +428,10 @@ def load_frozen() -> tuple[Config, dict]:
     if fz["grid_hash"] != file_hash(GRID):
         raise SystemExit("the plan changed after the configuration was frozen")
     return Config(**fz["config"]), fz
+
+
+def replace_rules(change: dict) -> Config:
+    return replace(load_frozen()[0], **change)
 
 
 # ------------------------------------------------------------------ dev: choose once

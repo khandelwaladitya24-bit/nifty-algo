@@ -1,0 +1,33 @@
+{
+ "name": "level_rejection_trailing_v1",
+ "written": "2026-12-26, before any run on any day. Modelled on one trade of the owner, 24 December 2026",
+ "question": "Does the owner's setup work beyond the one trade it came from: a rejection at a level on the 5-minute chart, a tight stop, and a trailing stop once 3 R is reached?",
+ "rules": {
+  "pivot_days": 5,
+  "pivot_side_bars": 2,
+  "min_touches": 2,
+  "half_width_atr": 0.03,
+  "first_entry_min": 15,
+  "last_entry_min": 315,
+  "stop_lookback_bars": 3,
+  "stop_buffer_points": 2.0,
+  "min_risk_points": 10.0,
+  "max_risk_atr": 0.25,
+  "trail_from_r": 3.0,
+  "trail_behind_r": 1.0,
+  "target_r": null,
+  "max_entries": 3,
+  "cooldown_min": 15,
+  "flat_by_min": 360
+ },
+ "meaning": {
+  "level": "a price where at least min_touches 15-minute swing highs or lows of the last pivot_days sessions and today so far lie within half_width_atr of the 14-day range of each other; a swing counts only after pivot_side_bars later bars have closed",
+  "rejection": "a 5-minute candle reaches the zone, closes back on the side it came from, and closes in the direction of the rejection. At a zone above: buy a put. At a zone below: buy a call",
+  "stop": "beyond the extreme of the last stop_lookback_bars 5-minute candles plus the buffer, on NIFTY",
+  "trail": "checked every minute at the close: once the best close is trail_from_r in profit, the stop follows trail_behind_r behind the best close. Before that the stop does not move"
+ },
+ "compared_with": ["the same entries with a fixed 3 R target", "the trader agent as frozen in options_v4_frozen.json"],
+ "windows": "November 2026 (asked for by the owner), June 2022 - 1 December 2023, 4 December 2023 - 9 December 2024. No rule is chosen from any of them.",
+ "pass_mark": "each long window: mean result per trade in R after costs, 95% day-block interval above zero",
+ "options": "at the money. November 2026: the 29 December 2026 contract, because prices of the weekly contracts that expired in November are no longer served. Long windows: nearest weekly expiry"
+}

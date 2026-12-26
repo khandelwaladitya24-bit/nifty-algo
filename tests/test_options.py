@@ -2,6 +2,7 @@
 import gzip
 import json
 import os
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 
 import numpy as np
@@ -263,3 +264,41 @@ def test_the_stop_goes_to_break_even_and_only_forward(bars):
         if k == "TIGHTEN":
             first.append(float(x["reason"].split()[-1].replace(",", "")))
     assert len(first) > 2 and first == sorted(first)
+
+
+def _premium(bars, moves, **rules):
+    """One call bought at 09:45, with the stop on the option's own price."""
+    m, day, v = _day(bars, moves, itm=0)
+    log = []
+    c = replace(CFG, stop_atr=5.0, exit_trend=-9.0, max_entries=1, **rules)
+    b = _b(m, itm=0)
+    tr, _ = run_day(m, m.pos[day], v, c, b, log=lambda k, ts, **x: log.append((k, ts, x)))
+    return m, day, b, tr
+
+
+def test_the_option_price_stop_sells_at_the_first_touch(bars):
+    path = [(0, 0), (60, 60), (375, -260)]
+    m, day, b, tr = _premium(bars, path, premium_stop=0.3)
+    t = tr[0]
+    assert t["why"] == "option price stop hit"
+    df = b.chain.contract_day(day + timedelta(days=5), day, int(t["contract"].split()[1][:-2]), t["contract"][-2:])
+    held = df.loc[t["entry_time"]:]
+    first = held.index[held.low <= 0.7 * t["entry_price"] + 0.005][0]
+    assert t["exit_time"] == first + timedelta(minutes=1)
+    assert t["exit_price"] < 0.7 * t["entry_price"] + 0.01      # never a better price than the level
+    assert _premium(bars, path)[3][0]["net_pnl"] < t["net_pnl"]
+
+
+def test_the_trailing_option_stop_uses_earlier_closes_and_never_loosens(bars):
+    m, day, b, tr = _premium(bars, [(0, 0), (150, 300), (375, -100)], premium_stop=0.3, premium_trail=True)
+    t = tr[0]
+    df = b.chain.contract_day(day + timedelta(days=5), day, int(t["contract"].split()[1][:-2]), t["contract"][-2:]).loc[t["entry_time"]:]
+    level = 0.7 * np.maximum(t["entry_price"], df.close.cummax().shift(1).fillna(0))
+    assert t["why"] == "option price stop hit" and t["exit_time"] == df.index[df.low <= level + 0.005][0] + timedelta(minutes=1)
+    assert t["net_pnl"] > 0
+
+
+def test_the_stop_plan_is_unchanged_since_the_choice():
+    from agentic import stops
+    with open(stops.FROZEN, encoding="utf-8") as f:
+        assert json.load(f)["grid_hash"] == stops.file_hash(stops.GRID)

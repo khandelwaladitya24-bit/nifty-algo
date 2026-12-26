@@ -1,0 +1,442 @@
+{
+ "written": "2026-12-26 16:30",
+ "grid_hash": "c93a1b45ddd670af",
+ "choice": {
+  "buy": {
+   "itm_steps": 0,
+   "expiry_min_days": 1,
+   "spend": 200000,
+   "spend_from_balance": true
+  },
+  "rules": {
+   "stop_atr": 0.4,
+   "target_r": 2.5,
+   "premium_stop": 0.3,
+   "premium_trail": false
+  }
+ },
+ "qualified": 4,
+ "dev": {
+  "choice": {
+   "buy": {
+    "itm_steps": 0,
+    "expiry_min_days": 1,
+    "spend": 200000
+   },
+   "rules": {
+    "stop_atr": 0.4,
+    "target_r": 2.5,
+    "premium_stop": 0.3,
+    "premium_trail": false
+   }
+  },
+  "trades": 395,
+  "win_rate": 0.357,
+  "net_pnl": -478,
+  "costs": 172744,
+  "rs_day": -1.3,
+  "rs_day_95": [
+   -8619.8121,
+   8785.202
+  ],
+  "rs_sharpe_day": -0.0,
+  "halves": [
+   0.0757,
+   -0.079
+  ],
+  "max_drawdown": -2441695,
+  "avg_win": 86842,
+  "avg_loss": -48209,
+  "worst_day": -87845,
+  "ten_worst_days": -75730,
+  "avg_lots": 43.63,
+  "without_best_5_days": -1930806,
+  "worst_trade": -87845,
+  "avg_planned_risk": 67286,
+  "lowest_balance": -101951,
+  "last_balance": 199522,
+  "exits": {
+   "end of day": 125,
+   "option price stop hit": 107,
+   "the market now clearly points the other way": 72,
+   "tightened stop hit": 50,
+   "target reached": 21,
+   "stop hit": 18,
+   "the trend has turned against the trade": 2
+  },
+  "not_filled": {
+   "daily_loss_limit": 2356,
+   "no_expiry_in_data": 41
+  }
+ },
+ "all_dev": [
+  {
+   "choice": {
+    "buy": {
+     "itm_steps": 0,
+     "expiry_min_days": 1,
+     "spend": 200000
+    },
+    "rules": {
+     "stop_atr": 0.4,
+     "target_r": 2.5
+    }
+   },
+   "trades": 395,
+   "win_rate": 0.385,
+   "net_pnl": 505938,
+   "costs": 173344,
+   "rs_day": 1360.0,
+   "rs_day_95": [
+    -6897.9613,
+    9819.1339
+   ],
+   "rs_sharpe_day": 0.0157,
+   "halves": [
+    0.0866,
+    -0.0589
+   ],
+   "max_drawdown": -2095146,
+   "avg_win": 83389,
+   "avg_loss": -50079,
+   "worst_day": -132484,
+   "ten_worst_days": -110296,
+   "avg_lots": 43.63,
+   "without_best_5_days": -1444361,
+   "worst_trade": -132484,
+   "avg_planned_risk": 67286,
+   "lowest_balance": -37799,
+   "last_balance": 705938,
+   "exits": {
+    "end of day": 165,
+    "the market now clearly points the other way": 107,
+    "tightened stop hit": 50,
+    "stop hit": 47,
+    "target reached": 21,
+    "the trend has turned against the trade": 5
+   },
+   "not_filled": {
+    "daily_loss_limit": 2023,
+    "no_expiry_in_data": 41
+   }
+  },
+  {
+   "choice": {
+    "buy": {
+     "itm_steps": 0,
+     "expiry_min_days": 1,
+     "spend": 200000
+    },
+    "rules": {
+     "stop_atr": 0.4,
+     "target_r": 2.5,
+     "premium_stop": 0.2,
+     "premium_trail": false
+    }
+   },
+   "trades": 392,
+   "win_rate": 0.283,
+   "net_pnl": -1024686,
+   "costs": 170286,
+   "rs_day": -2754.5,
+   "rs_day_95": [
+    -9534.1244,
+    4496.9448
+   ],
+   "rs_sharpe_day": -0.0357,
+   "halves": [
+    0.049,
+    -0.1402
+   ],
+   "max_drawdown": -2369116,
+   "avg_win": 92077,
+   "avg_loss": -40019,
+   "worst_day": -85551,
+   "ten_worst_days": -63118,
+   "avg_lots": 43.64,
+   "without_best_5_days": -2960163,
+   "worst_trade": -85551,
+   "avg_planned_risk": 67234,
+   "lowest_balance": -1023320,
+   "last_balance": -824686,
+   "exits": {
+    "option price stop hit": 224,
+    "end of day": 86,
+    "tightened stop hit": 42,
+    "the market now clearly points the other way": 19,
+    "target reached": 18,
+    "stop hit": 2,
+    "the trend has turned against the trade": 1
+   },
+   "not_filled": {
+    "daily_loss_limit": 3276,
+    "no_expiry_in_data": 41
+   }
+  },
+  {
+   "choice": {
+    "buy": {
+     "itm_steps": 0,
+     "expiry_min_days": 1,
+     "spend": 200000
+    },
+    "rules": {
+     "stop_atr": 0.4,
+     "target_r": 2.5,
+     "premium_stop": 0.2,
+     "premium_trail": true
+    }
+   },
+   "trades": 483,
+   "win_rate": 0.317,
+   "net_pnl": -1501160,
+   "costs": 210517,
+   "rs_day": -4035.4,
+   "rs_day_95": [
+    -9861.9974,
+    1960.9494
+   ],
+   "rs_sharpe_day": -0.0625,
+   "halves": [
+    -0.0055,
+    -0.1326
+   ],
+   "max_drawdown": -1971176,
+   "avg_win": 55457,
+   "avg_loss": -30261,
+   "worst_day": -85551,
+   "ten_worst_days": -61368,
+   "avg_lots": 44.53,
+   "without_best_5_days": -3204773,
+   "worst_trade": -85551,
+   "avg_planned_risk": 68919,
+   "lowest_balance": -1326421,
+   "last_balance": -1301160,
+   "exits": {
+    "option price stop hit": 429,
+    "end of day": 34,
+    "target reached": 10,
+    "the market now clearly points the other way": 7,
+    "stop hit": 2,
+    "the trend has turned against the trade": 1
+   },
+   "not_filled": {
+    "daily_loss_limit": 3874,
+    "no_expiry_in_data": 41
+   }
+  },
+  {
+   "choice": {
+    "buy": {
+     "itm_steps": 0,
+     "expiry_min_days": 1,
+     "spend": 200000
+    },
+    "rules": {
+     "stop_atr": 0.4,
+     "target_r": 2.5,
+     "premium_stop": 0.3,
+     "premium_trail": false
+    }
+   },
+   "trades": 395,
+   "win_rate": 0.357,
+   "net_pnl": -478,
+   "costs": 172744,
+   "rs_day": -1.3,
+   "rs_day_95": [
+    -8619.8121,
+    8785.202
+   ],
+   "rs_sharpe_day": -0.0,
+   "halves": [
+    0.0757,
+    -0.079
+   ],
+   "max_drawdown": -2441695,
+   "avg_win": 86842,
+   "avg_loss": -48209,
+   "worst_day": -87845,
+   "ten_worst_days": -75730,
+   "avg_lots": 43.63,
+   "without_best_5_days": -1930806,
+   "worst_trade": -87845,
+   "avg_planned_risk": 67286,
+   "lowest_balance": -101951,
+   "last_balance": 199522,
+   "exits": {
+    "end of day": 125,
+    "option price stop hit": 107,
+    "the market now clearly points the other way": 72,
+    "tightened stop hit": 50,
+    "target reached": 21,
+    "stop hit": 18,
+    "the trend has turned against the trade": 2
+   },
+   "not_filled": {
+    "daily_loss_limit": 2356,
+    "no_expiry_in_data": 41
+   }
+  },
+  {
+   "choice": {
+    "buy": {
+     "itm_steps": 0,
+     "expiry_min_days": 1,
+     "spend": 200000
+    },
+    "rules": {
+     "stop_atr": 0.4,
+     "target_r": 2.5,
+     "premium_stop": 0.3,
+     "premium_trail": true
+    }
+   },
+   "trades": 404,
+   "win_rate": 0.319,
+   "net_pnl": -207766,
+   "costs": 176813,
+   "rs_day": -558.5,
+   "rs_day_95": [
+    -7741.1767,
+    6863.9917
+   ],
+   "rs_sharpe_day": -0.0071,
+   "halves": [
+    0.046,
+    -0.065
+   ],
+   "max_drawdown": -1656471,
+   "avg_win": 82980,
+   "avg_loss": -39681,
+   "worst_day": -87845,
+   "ten_worst_days": -70195,
+   "avg_lots": 44.05,
+   "without_best_5_days": -2185588,
+   "worst_trade": -87845,
+   "avg_planned_risk": 67895,
+   "lowest_balance": -206400,
+   "last_balance": -7766,
+   "exits": {
+    "option price stop hit": 224,
+    "end of day": 79,
+    "the market now clearly points the other way": 43,
+    "tightened stop hit": 24,
+    "target reached": 20,
+    "stop hit": 13,
+    "the trend has turned against the trade": 1
+   },
+   "not_filled": {
+    "daily_loss_limit": 2833,
+    "no_expiry_in_data": 41
+   }
+  },
+  {
+   "choice": {
+    "buy": {
+     "itm_steps": 0,
+     "expiry_min_days": 1,
+     "spend": 200000
+    },
+    "rules": {
+     "stop_atr": 0.4,
+     "target_r": 2.5,
+     "premium_stop": 0.4,
+     "premium_trail": false
+    }
+   },
+   "trades": 395,
+   "win_rate": 0.38,
+   "net_pnl": 446520,
+   "costs": 173284,
+   "rs_day": 1200.3,
+   "rs_day_95": [
+    -6883.097,
+    9635.3267
+   ],
+   "rs_sharpe_day": 0.0141,
+   "halves": [
+    0.0796,
+    -0.0535
+   ],
+   "max_drawdown": -2024459,
+   "avg_win": 84397,
+   "avg_loss": -49849,
+   "worst_day": -96420,
+   "ten_worst_days": -89922,
+   "avg_lots": 43.63,
+   "without_best_5_days": -1426724,
+   "worst_trade": -96420,
+   "avg_planned_risk": 67286,
+   "lowest_balance": -98547,
+   "last_balance": 646520,
+   "exits": {
+    "end of day": 152,
+    "the market now clearly points the other way": 97,
+    "tightened stop hit": 50,
+    "option price stop hit": 40,
+    "stop hit": 32,
+    "target reached": 21,
+    "the trend has turned against the trade": 3
+   },
+   "not_filled": {
+    "daily_loss_limit": 2098,
+    "no_expiry_in_data": 41
+   }
+  },
+  {
+   "choice": {
+    "buy": {
+     "itm_steps": 0,
+     "expiry_min_days": 1,
+     "spend": 200000
+    },
+    "rules": {
+     "stop_atr": 0.4,
+     "target_r": 2.5,
+     "premium_stop": 0.4,
+     "premium_trail": true
+    }
+   },
+   "trades": 395,
+   "win_rate": 0.365,
+   "net_pnl": -76801,
+   "costs": 172697,
+   "rs_day": -206.5,
+   "rs_day_95": [
+    -7752.1843,
+    7381.3713
+   ],
+   "rs_sharpe_day": -0.0025,
+   "halves": [
+    0.0766,
+    -0.0886
+   ],
+   "max_drawdown": -1995869,
+   "avg_win": 82260,
+   "avg_loss": -47499,
+   "worst_day": -96420,
+   "ten_worst_days": -86862,
+   "avg_lots": 43.68,
+   "without_best_5_days": -1974647,
+   "worst_trade": -96420,
+   "avg_planned_risk": 67360,
+   "lowest_balance": -75436,
+   "last_balance": 123199,
+   "exits": {
+    "end of day": 129,
+    "option price stop hit": 100,
+    "the market now clearly points the other way": 75,
+    "tightened stop hit": 39,
+    "stop hit": 28,
+    "target reached": 21,
+    "the trend has turned against the trade": 3
+   },
+   "not_filled": {
+    "daily_loss_limit": 2299,
+    "no_expiry_in_data": 41
+   }
+  }
+ ],
+ "configurations_tried": 92
+}

@@ -1,0 +1,20 @@
+{
+ "name": "trader_options_v5_premium_stop",
+ "written": "2026-12-26, before any run of these rules",
+ "why": "Owner's request: make the biggest losses smaller. In 2024 the 12 biggest losses each took 50% to 67% of the money in the trade: the stop sits on NIFTY, and near expiry an at-the-money option loses more than half its price before NIFTY gets there.",
+ "core": "config/trader/options_v4_frozen.json: at the money, nearest expiry, NIFTY stop 0.4, target 2.5 R. The NIFTY stop stays as a second stop.",
+ "size": {"spend": 200000},
+ "grid": {"premium_stop": [0.2, 0.3, 0.4], "premium_trail": [false, true]},
+ "meaning": {
+  "premium_stop": "sell when the option's price in any minute is this share below the buy price",
+  "premium_trail": "the level follows the option's highest minute close since the purchase, at the same distance; it never moves down"
+ },
+ "fill": "as every stop here: that minute's lowest price less half the spread and two ticks. The loss can therefore be larger than premium_stop.",
+ "pick_rule": "dev, Rs 2,00,000 in every trade: among rules whose worst trade is at least one third smaller than the core's and whose ten worst days are smaller on average, the highest Sharpe of daily net rupees. If none qualifies, the core stays.",
+ "pass_marks": {
+  "smaller_losses": "validation: worst trade at least one third smaller than the core's, and the ten worst days smaller on average",
+  "ready_for_real_money": "validation: mean daily net rupees, 95% day-block interval above zero"
+ },
+ "warning": "The idea came from looking at 2024, which lies inside validation: a pass there is weak evidence for the size of losses and none for profit.",
+ "configurations_tried_before": 86
+}

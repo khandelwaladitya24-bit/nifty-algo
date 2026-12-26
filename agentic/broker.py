@@ -139,6 +139,10 @@ class PaperBroker:
             return None
         return c.iloc[k]
 
+    def option_bar(self, s: Session, pos: Position, j: int):
+        """The option's own candle of this minute, None if it did not trade."""
+        return self._bar(pos.candles, s.ts[j])
+
     # ------------------------------------------------------------- entry / exit
     # ------------------------------------------------------------- futures helpers
     @staticmethod
@@ -301,7 +305,7 @@ class PaperBroker:
                 px = float(b.close) * 0.95
             else:      # not one print that day: only what exercising it would be worth
                 px = max((s.c[j] - pos.contract["strike"]) * d, 0.0)
-        elif reason == "stop":
+        elif reason in ("stop", "premium"):
             px = float(b.low) - self._half_spread(float(b.low)) - self.v["spread"]["stop_extra_ticks"] * self.v["tick"]
         elif reason == "agent":
             px = float(b.open) - self._half_spread(float(b.open))
